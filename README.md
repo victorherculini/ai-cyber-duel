@@ -98,18 +98,24 @@ ai-cyber-duel/
 ├── apresentar.py                          # Menu interativo de 1 tecla para apresentação ao vivo no projetor
 ├── arena_duel_live.py                     # Arena ao vivo (Split-Screen): AST + Watchdog + Psutil + Ensemble IA
 ├── visual_analytics.py                    # Gráficos Rich no terminal + exportação Dark Mode SOC (dashboard_soc.png)
-├── web_arena.py                           # Arena Tática Web em localhost:8080 (Radar SOC animado + API REST nativa)
+├── web_arena.py                           # Arena Cyber Tower Defense (localhost:8080 — Red AI vs. Blue AI 4-Modelos)
+├── web_ui/                                # Frontend modular 100% offline (Canvas 60 FPS, 4 Torres clicáveis, Boss, XAI)
+│   ├── index.html                         # HUD tático: Campanha 5 Ondas, Auto-Duelo IA vs. IA, Sandbox, Guia Teórico [T]
+│   ├── style.css                          # Tema Dark Mode SOC Neon de alto contraste para projetor
+│   └── game.js                            # Motor 60 FPS (sprites neon, feixes triplos, heatmap 12 janelas, Web Audio)
 ├── requirements.txt                       # Dependências Python (rich, scikit-learn, numpy, pandas, psutil, watchdog, matplotlib)
 ├── .gitignore                             # Ignora venv, cache, sandbox, quarentena e artefatos temporários
 ├── .devcontainer/
 │   └── devcontainer.json                  # Fallback 1-clique para GitHub Codespaces
 ├── 01-red-team-polymorphic/
 │   ├── README.md                          # Teoria: Polimorfismo e automação via LLMs
+│   ├── adversarial_red_ai.py              # IA Ofensiva Evolutiva: Thompson Sampling (MAB) + Genético + Entropy Padding + BOSS
 │   ├── ast_transform_engine.py            # Motor de mutação estrutural real via AST (for->while, shuffle, opaque predicates)
 │   ├── polymorphic_simulator.py           # Gera payload original + 5 variantes polimórficas
 │   └── static_av_bypass_demo.py           # Simula AV por SHA-256 (prova a evasão estática)
 ├── 02-blue-team-realtime-ids/
 │   ├── README.md                          # Teoria: Entropia de Shannon, heurística e ML
+│   ├── blue_ensemble_ai.py                # Conselho Blue AI (RF + GradientBoosting + MLP Neural + IsolationForest + Retreino Online)
 │   ├── generate_telemetry_data.py         # Gera dataset sintético de telemetria SO/rede
 │   └── train_and_detect_ids.py            # Treina RandomForest e detecta as variantes ao vivo
 └── 03-live-demo-script/
@@ -197,7 +203,8 @@ Teclas disponíveis no menu:
 - `[5]` Arena Ao Vivo Split-Screen (`watchdog` + `psutil` + Ensemble IA)
 - `[6]` Exibir Relatório Técnico Gerado (`RELATORIO_INCIDENTE_SOC.md`)
 - `[7]` Gráficos Visuais SOC (Terminal em ASCII/Unicode + `dashboard_soc.png`)
-- `[8]` Arena Tática Web no Navegador (`http://127.0.0.1:8080` — Radar SOC interativo)
+- `[8]` Arena Cyber Tower Defense Web (`http://127.0.0.1:8080` — Campanha 5 Ondas + BOSS, Auto-Duelo Co-Evolutivo IA vs. IA, 4 Torres clicáveis e Active Learning `[R]`)
+- `[9]` Benchmark Terminal Red AI (Thompson Sampling + Genético) vs. Blue AI (Conselho de 4 Modelos)
 - `[0]` Limpar artefatos temporários e sair
 
 *(Para ensaios rápidos sem pausas internas nos scripts, rode `python3 apresentar.py --auto`. Para conduzir uma aula/seminário completo de **50 a 60 minutos** dividido em 5 atos, siga o guia [`03-live-demo-script/PLANO_AULA_60MIN.md`](03-live-demo-script/PLANO_AULA_60MIN.md).)*
@@ -250,11 +257,18 @@ python3 visual_analytics.py
 ```
 *(Plota gráficos de barras no terminal comparando Entropia de Shannon, Taxa de Detecção e Importância das Features XAI, além de gerar e abrir `dashboard_soc.png` em alta resolução com Curva ROC + Matriz de Confusão, Distribuição de Entropia e Latência por Onda AST. Use `--no-open` ou `--auto` em ambientes sem interface gráfica.)*
 
-### Passo 8 — Arena Tática Web em `localhost` (Cyber Tower Defense / Radar SOC Animado)
+### Passo 8 — Arena Cyber Tower Defense Web em `localhost` (Red AI vs. Blue AI 4-Modelos)
 ```bash
 python3 web_arena.py
 ```
-*(Inicia servidor HTTP nativo em `http://127.0.0.1:8080` com fallback automático para `8081`, sem Node.js/npm, e abre o navegador automaticamente. Exibe batalha tática neon com barra de **Integridade do Servidor (`HP 100%`)**, trilhas luminosas, partículas, metamorfose visual dos pacotes (`SHA-256` + `Entropia` flutuantes), gráfico de histórico de risco no Canvas, **Modal Diff Lado a Lado (Original vs. Mutado AST)** e **Gaveta `[T]` Guia Teórico da Apresentação** com 4 cartões didáticos integrados. Atalhos na página: `[1]` Original, `[2]` Polimórfico/AST, `[3]` Misto `x4`, `[4]` Escudo IA Ligado/Desligado, `[5]` Reset, `[6]` Câmera Lenta `1.0x / 0.4x`, `[7]` Onda Massiva `x8`, `[T]` Guia Teórico, `[C]` Diff de Código, `[F]` Tela Cheia e `[M]` Áudio Tático Web Audio API (mutado por padrão). Pressione `Ctrl+C` no terminal para encerrar.)*
+*(Inicia servidor HTTP nativo em `http://127.0.0.1:8080` com fallback automático para `8081`, 100% offline em `web_ui/`, sem Node.js/npm. Integra dois motores reais de IA: **Red AI** com Multi-Armed Bandit `Thompson Sampling` + Algoritmo Genético + ataque adversarial de **Entropy Padding** + **BOSS Hidra Co-Evolutiva**, contra o **Conselho Blue AI de 4 Modelos** (`RandomForest` + `GradientBoosting` + `MLPClassifier` Rede Neural + `IsolationForest`) sobre 10 features reais incluindo **Mapa de Entropia em 12 Janelas Deslizantes (256B)**, badges **MITRE ATT&CK** e **Retreino Adversarial Online `[R]`**. Possui 3 modos jogáveis — **Campanha 5 Ondas + BOSS**, **Auto-Duelo Co-Evolutivo IA vs. IA** e **Sandbox Livre** —, **4 Torres clicáveis no Canvas** (`[Q]` SHA-256, `[W]` Entropia/AST, `[E]` Conselho ML, `[D]` Zero-Day Sentinel), **HP do Servidor**, **Score/Combo/Rank**, **Modal Diff `[C]`**, **Guia Teórico `[T]`**, **Câmera Lenta `[6]`**, **Tela Cheia `[F]`** e **Áudio Web Audio `[M]`**. Pressione `Ctrl+C` no terminal para encerrar.)*
+
+### Passo 9 — Benchmark Terminal IA Adversarial (Red MAB + Blue 4-Modelos)
+```bash
+python3 01-red-team-polymorphic/adversarial_red_ai.py --auto
+python3 02-blue-team-realtime-ids/blue_ensemble_ai.py --auto
+```
+*(Ou diretamente pela opção `[9]` do `apresentar.py` para projetar a síntese das 7 estratégias evolutivas e o benchmark de acurácia/AUC dos 4 modelos heterogêneos em ~0.5 s.)*
 
 > 💡 **Dica de Apresentação:** Cada script possui pausas interativas (`[Pressione ENTER para continuar...]`) para explicar os resultados no projetor. Para rodar sem pausas durante ensaios rápidos, adicione a flag `--auto` em qualquer comando.
 

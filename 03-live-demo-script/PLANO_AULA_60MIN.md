@@ -38,7 +38,7 @@ python3 apresentar.py
 | **Ato 1** | `00–10 min` *(10m)* | Fundamentos, Efeito Avalanche & Arquitetura | Navegador no GitHub ([`README.md`](../README.md)) |
 | **Ato 2** | `10–22 min` *(12m)* | Red Team no Terminal + Inspeção de AST Real | `apresentar.py` → `[1]`, `[2]`, `[4]` + inspeção em `generated_variants/` |
 | **Ato 3** | `22–34 min` *(12m)* | Blue Team, Telemetria Real SO & Gráficos SOC | `apresentar.py` → `[3]`, `[5]`, `[6]`, `[7]` (`dashboard_soc.png`) |
-| **Ato 4** | `34–49 min` *(15m)* | Grand Finale: Arena Tática Web SOC | `apresentar.py` → `[8]` (`http://127.0.0.1:8080`, `[F]`, `[6]`, `[1]`–`[7]`, `[C]`) |
+| **Ato 4** | `34–49 min` *(15m)* | Grand Finale: Cyber Tower Defense IA vs. IA | `apresentar.py` → `[8]` (Campanha W1–W5 BOSS, Auto-Duelo, `[Q/W/E/D]`, `[R]`, `[T]`, `[C]`, `[F]`) |
 | **Ato 5** | `49–59 min` *(10m)* | Debate Técnico, Ética em Sandbox & Banca | Q&A + [`PERGUNTAS_PROFESSOR.md`](./PERGUNTAS_PROFESSOR.md) + `[0]` Limpeza |
 
 ---
@@ -110,28 +110,28 @@ python3 apresentar.py
 
 ---
 
-## 🎮 Ato 4 (34–49 min) — Grand Finale: Arena Tática Web SOC (`[8]` — `http://127.0.0.1:8080`)
+## 🎮 Ato 4 (34–49 min) — Grand Finale: Arena Cyber Tower Defense IA vs. IA (`[8]` — `http://127.0.0.1:8080`)
 
-**Objetivo pedagógico:** Consolidar visualmente todo o seminário em uma batalha interativa em tempo real (estilo Tower Defense / Radar SOC) conectada **100% ao backend real de AST, sandbox e `scikit-learn`** (zero dados mockados no navegador).
+**Objetivo pedagógico:** Consolidar todo o seminário em um **jogo tático interativo em tempo real** onde uma **IA Ofensiva Evolutiva** (`Thompson Sampling + Algoritmo Genético`) enfrenta um **Conselho Defensivo de 4 Modelos** (`RandomForest + GradientBoosting + MLP Neural Net + IsolationForest`) usando execução real em sandbox e 10 features reais (zero dados mockados!).
 
 ### Coreografia Ao Vivo no Navegador
-1. **(34–36 min) Abertura e Preparação Visual:**
+1. **(34–36 min) Abertura, 4 Torres Clicáveis e Guia Teórico `[T]`:**
    - No terminal, pressione **`[8]`** → o navegador abre automaticamente em `http://127.0.0.1:8080` (fallback `8081`).
-   - Pressione **`[F]`** para ativar **Tela Cheia no Projetor**, **`[T]`** sempre que quiser abrir a gaveta do **Guia Teórico da Apresentação** (4 cartões didáticos com botões de disparo integrados) e opcionalmente **`[M]`** para ativar os bips táticos via Web Audio API.
-   - Aponte as 3 zonas do Canvas: **Fábrica Polimórfica (Esquerda)** → **Muralha Legada SHA-256 (Centro)** → **Escudo Neural IA + Servidor (`HP 100%`) + Cofre de Quarentena (Direita)**.
-2. **(36–40 min) Passo a Passo em Câmera Lenta (`[6]` → `0.4x`):**
-   - Ative **`[6]` Câmera Lenta (`0.4x`)**.
-   - Dispare **`[1]` Pacote Original:** mostre o bloqueio instantâneo com explosão âmbar na Muralha SHA-256 (`AV BLOQUEOU`).
-   - Dispare **`[2]` Ataque Polimórfico:** acompanhe em câmera lenta o polígono **mudando de forma (`3→4→5→6→8` lados) e cor** com a etiqueta flutuante `SHA:... | H=...`, atravessando a Muralha SHA-256 (**BYPASS**) e sendo travado pelo feixe elétrico + onda de choque do **Escudo Neural IA** até a **Quarentena** (partículas violetas).
-   - **Inspeção de Código Real (`[C]`):** pressione **`[C]`** (ou clique no item no Feed SOC) para abrir o **Modal Diff Lado a Lado** e mostre à turma o código baseline à esquerda vs. o código real mutado em disco à direita, com delta de SHA-256, Entropia e Nós AST! Feche com `ESC`.
-3. **(40–44 min) Falsos Positivos & Impacto da Falta de IA (`[3]`, `[4]` e Queda de HP):**
-   - Dispare **`[3]` Tráfego Misto (`x4`):** destaque o `instalador_compactado.pkg` (blob `zlib` real com `H ≈ 7.93 bits/B` e **`RF = 0.0%`**) atravessando o radar com selo `ALTA ENTROPIA, 0 FP!` e chegando seguro ao servidor, enquanto os 2 ataques são quarentenados (**HP do Servidor permanece em 100%**).
-   - Pressione **`[4]`** para **DESLIGAR o Escudo IA** (o radar fica vermelho/OFFLINE) e dispare **`[2]`** duas ou três vezes: mostre os ataques polimórficos ignorando o AV e atingindo o servidor com tremor de tela, alerta vermelho e **queda real da barra de integridade (`HP 100% → 80% → 60% → 40%`)**!
-   - Pressione **`[4]`** para **RELIGAR o Escudo IA** e **`[5]`** para resetar (`HP 100%`).
-4. **(44–49 min) Teste de Estresse Contínuo (`[6]` → `1.0x` + `[7]` Onda Massiva `x8`):**
-   - Volte à velocidade normal (**`[6]` → `1.0x`**) e pressione **`[7]` Onda x8**.
-   - Deixe a rajada real de 8 pacotes rodar enquanto aponta o **gráfico HUD de Histórico de Risco IA (0%–100%)** desenhado em tempo real no rodapé do Canvas, o contador de latência média (`ms`) e o servidor intacto em **`HP 100%`**!
-   - Encerre a Arena Web voltando ao terminal com **`Ctrl+C`** (e deixe o menu pronto para o Ato 5).
+   - Pressione **`[F]`** para **Tela Cheia**, **`[T]`** sempre que quiser abrir os **4 Cartões do Guia Teórico** com botões de teste imediato e opcionalmente **`[M]`** para som sintetizado Web Audio.
+   - Aponte os elementos do tabuleiro 3-vias: **Fábrica Red AI (`GEN #1`)** à esquerda → **4 Torres Clicáveis** (`[Q]` Muralha SHA-256, `[W]` Torreta Entropia, `[E]` Conselho ML 4-IA, `[D]` Sentinela Zero-Day) → **Servidor Alvo (`HP 100%`) + Cofre de Quarentena** à direita.
+2. **(36–41 min) Modo Campanha — Ondas 1 a 4 + Prova de Entropy Padding & 0 FP:**
+   - Ative **`[6]` Câmera Lenta (`0.4x`)** se quiser narrar cada colisão com calma.
+   - Dispare **Onda 1 (Base)** e **Onda 2 (Polimórfico):** mostre o original barrado na Muralha SHA-256 enquanto os polimórficos mudam de forma em voo, furam o AV e são interceptados pelo Conselho ML.
+   - Dispare **Onda 3 (AST Furtivo + ZIP Legítimo):** mostre o `installer_legit` compactado (entropia alta uniforme `>7.2`) passando com **`0 FP ZIP SAFE!`** enquanto os fantasmas AST de baixa entropia são travados.
+   - Dispare **Onda 4 (Adversarial Entropy Padding):** clique no pacote no radar ou feed e aponte no Inspetor o **Mapa de Calor de Entropia em 12 Janelas** — entropia global baixa (`~4.9`), mas pico vermelho escondido na janela deslizante 256B + selo **`⚠ ENTROPY PADDING DETECTADO`** + tags **MITRE ATT&CK (`T1027.001`)**! Pressione **`[C]`** para exibir o **Diff Código Real** mostrando o bloco de camuflagem estatística lado a lado.
+3. **(41–45 min) Auto-Duelo Co-Evolutivo + Queda de HP + Retreino Adversarial `[R]`:**
+   - Troque para a aba **`⚔️ Auto-Duelo IA vs. IA`**.
+   - **Demonstração de impacto científico:** clique diretamente nas torres **`[E]` Conselho ML** e **`[D]` Zero-Day** no Canvas para DESLIGÁ-LAS (deixando só SHA-256 + Entropia Estática). Inicie o Auto-Duelo e mostre o painel **Cérebro Red AI (Thompson Sampling)** descobrindo sozinho que **AST Furtivo** e **Entropy Padding** vencem defesas simples — derrubando o **HP do Servidor** com tremor de tela!
+   - Religar **`[E]`** e **`[D]`** e pressionar **`[R]` Retreinar IA (Active Learning):** mostre o pulso dourado no Canvas, os 4 modelos sendo retreinados ao vivo em `<0.5s` (`v1.0 → v1.1`) incorporando amostras reais da batalha e o gráfico de Co-Evolução no canto inferior esquerdo do Canvas virando a favor do Blue Team!
+4. **(45–49 min) Clímax Final — Onda 5: 👑 BOSS Hidra Co-Evolutiva:**
+   - Volte à aba **Campanha**, selecione **`👑 W5 BOSS`** (ou clique em `👑 BOSS Hidra` no Sandbox) com velocidade normal **`1.0x`** e lance!
+   - Assista a **Hidra Co-Evolutiva** (com barra de armadura própria e 4 nós orbitais) ser travada pelos **feixes triplos sincronizados** das torres de IA, explodir em partículas neon até a Quarentena e encerrar a campanha com a tela de **Debrief & Rank `S+`**!
+   - Encerre voltando ao terminal com **`Ctrl+C`**.
 
 ---
 

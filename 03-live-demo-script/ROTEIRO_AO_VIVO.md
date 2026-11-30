@@ -38,7 +38,8 @@
 | **`5`** | Arena Ao Vivo Split-Screen (`arena_duel_live.py` — `Watchdog` + `Psutil` + IA) | Bloco 3 |
 | **`6`** | Exibir Relatório Técnico Gerado (`RELATORIO_INCIDENTE_SOC.md`) | Bloco 3 |
 | **`7`** | Gráficos Visuais SOC (`visual_analytics.py` — Terminal + `dashboard_soc.png`) | Bloco 3 |
-| **`8`** | Arena Tática Web no Navegador (`web_arena.py` — `http://127.0.0.1:8080`) | Bloco 4 |
+| **`8`** | Arena Cyber Tower Defense Web (`web_arena.py` — Campanha 5 Ondas + Auto-Duelo IA vs. IA) | Bloco 4 |
+| **`9`** | Benchmark Terminal Red AI (MAB/Genético) vs. Blue AI (Conselho 4 Modelos) | Bloco 3/4 |
 | **`0`** | Limpar artefatos temporários e sair | Encerramento |
 
 ---

@@ -74,11 +74,16 @@ MENU_SCRIPTS: dict[str, tuple[str, Path, bool]] = {
         True,
     ),
     "8": (
-        "Arena Tática Web no Navegador (localhost:8080)",
+        "Arena Cyber Tower Defense Web (Red AI vs. Blue AI 4-Modelos)",
         ROOT_DIR / "web_arena.py",
         True,
     ),
 }
+
+AI_BENCHMARK_SCRIPTS: list[tuple[str, Path]] = [
+    ("Red Team IA Evolutiva (Thompson Sampling + Genético)", ROOT_DIR / "01-red-team-polymorphic" / "adversarial_red_ai.py"),
+    ("Blue Team Conselho 4 Modelos (RF + GB + MLP + IsoForest)", ROOT_DIR / "02-blue-team-realtime-ids" / "blue_ensemble_ai.py"),
+]
 
 TEMP_ARTIFACTS: list[tuple[str, Path]] = [
     ("Variantes geradas (Red Team)", VARIANTS_DIR),
@@ -190,7 +195,8 @@ def render_menu(auto_mode: bool) -> None:
     menu_table.add_row("[5]", "Arena Ao Vivo Split-Screen", "[magenta]Duelo Real SO[/magenta]")
     menu_table.add_row("[6]", "Exibir Relatório Técnico Gerado (RELATORIO_INCIDENTE_SOC.md)", "[green]Relatório SOC[/green]")
     menu_table.add_row("[7]", "Gráficos Visuais SOC (Terminal + dashboard_soc.png)", "[cyan]Visual Analytics[/cyan]")
-    menu_table.add_row("[8]", "Arena Tática Web no Navegador (localhost:8080)", "[bold cyan]Radar Web SOC[/bold cyan]")
+    menu_table.add_row("[8]", "Arena Cyber Tower Defense Web (localhost:8080 — IA vs. IA)", "[bold cyan]Cyber Game SOC[/bold cyan]")
+    menu_table.add_row("[9]", "Benchmark Terminal Red AI (MAB) vs. Blue AI (4 Modelos)", "[bold magenta]IA Adversarial[/bold magenta]")
     menu_table.add_row("[0]", "Limpar artefatos temporários e sair", "[dim]Limpeza / Sair[/dim]")
 
     console.print()
@@ -327,12 +333,22 @@ def handle_choice(choice: str, auto_mode: bool) -> tuple[bool, int]:
         show_soc_report()
         wait_return_to_menu(auto_mode)
         return True, 0
+    if choice == "9":
+        rc_total = 0
+        for label, script_path in AI_BENCHMARK_SCRIPTS:
+            cmd = [sys.executable, str(script_path), "--auto"]
+            console.print(f"\n[bold magenta]▶ {label}[/bold magenta]\n[dim]Comando: {' '.join(cmd)}[/dim]\n")
+            res = subprocess.run(cmd, cwd=str(ROOT_DIR), check=False)
+            if res.returncode != 0:
+                rc_total = res.returncode
+        wait_return_to_menu(auto_mode)
+        return True, rc_total
     if choice == "0":
         cleanup_artifacts()
         return False, 0
 
     console.print(
-        f"\n[bold red]Opção inválida:[/bold red] {choice!r}. Escolha uma tecla de [bold yellow]0[/bold yellow] a [bold yellow]8[/bold yellow]."
+        f"\n[bold red]Opção inválida:[/bold red] {choice!r}. Escolha uma tecla de [bold yellow]0[/bold yellow] a [bold yellow]9[/bold yellow]."
     )
     wait_return_to_menu(auto_mode)
     return True, 1
@@ -349,7 +365,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--choice",
-        choices=["0", "1", "2", "3", "4", "5", "6", "7", "8"],
+        choices=["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
         help="Executa uma única opção do menu e encerra (útil para testes automatizados).",
     )
     args = parser.parse_args()
@@ -361,7 +377,7 @@ def main() -> None:
     try:
         while True:
             render_menu(args.auto)
-            choice = read_single_key("\n[bold cyan]Digite a tecla da opção [0-8]:[/bold cyan] ")
+            choice = read_single_key("\n[bold cyan]Digite a tecla da opção [0-9]:[/bold cyan] ")
             keep_running, _ = handle_choice(choice, args.auto)
             if not keep_running:
                 break

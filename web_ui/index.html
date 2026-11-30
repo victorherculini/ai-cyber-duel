@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Cyber Duel — Cyber Tower Defense (Red AI vs. Blue AI)</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP GAME HUD BAR -->
+    <header class="hud-header">
+      <div class="brand-cluster">
+        <div class="brand-emblem" aria-hidden="true">⚔</div>
+        <div class="brand-text">
+          <h1>AI CYBER DUEL <span class="badge-edition">CYBER DEFENSE COMMAND</span></h1>
+          <p class="subtitle">
+            Red AI (Thompson Sampling + Genético) vs. Blue AI (RandomForest + GradientBoosting + MLP Neural + IsolationForest)
+          </p>
+        </div>
+      </div>
+
+      <div class="hud-scoreboard">
+        <div class="hud-pill defcon-5" id="hudDefcon" title="Nível de prontidão baseado no HP do Servidor">
+          <span class="pill-label">DEFCON</span>
+          <strong id="valDefcon">5</strong>
+        </div>
+        <div class="hud-pill">
+          <span class="pill-label">SCORE</span>
+          <strong id="valScore" class="neon-cyan">0</strong>
+        </div>
+        <div class="hud-pill">
+          <span class="pill-label">COMBO</span>
+          <strong id="valCombo" class="neon-amber">x0</strong>
+        </div>
+        <div class="hud-pill">
+          <span class="pill-label">RANK</span>
+          <strong id="valRank" class="neon-green">S+</strong>
+        </div>
+        <div class="hud-pill">
+          <span class="pill-label">BLUE AI</span>
+          <strong id="valBlueVer" class="neon-violet">v1.0</strong>
+        </div>
+        <div class="hud-pill">
+          <span class="pill-label">RED GEN</span>
+          <strong id="valRedGen" class="neon-red">#1</strong>
+        </div>
+      </div>
+
+      <div class="hud-utils">
+        <button id="btnTheory" class="util-btn" title="Guia Teórico da Apresentação [T]">📖 [T] Teoria</button>
+        <button id="btnSpeed" class="util-btn" title="Alternar Câmera Lenta 1.0x / 0.4x [6]">⏱ 1.0x</button>
+        <button id="btnAudio" class="util-btn" title="Ligar/Desligar Som Sintetizado Web Audio [M]">🔇 [M] Som</button>
+        <button id="btnFullscreen" class="util-btn" title="Tela Cheia para Projetor [F]">⛶ [F]</button>
+        <button id="btnReset" class="util-btn danger-ghost" title="Reiniciar Arena e HP [5]">↺ [5] Reset</button>
+      </div>
+    </header>
+
+    <!-- COLLAPSIBLE THEORY GUIDE DRAWER [T] -->
+    <section id="theoryDrawer" class="theory-drawer hidden" aria-label="Guia Teórico da Apresentação">
+      <div class="theory-header">
+        <div>
+          <span class="tag-pill">GUIA TEÓRICO + PRÁTICO INTEGRADO</span>
+          <h2>IA na Cibersegurança (Ataque vs. Defesa): Guerra Co-Evolutiva em Tempo Real</h2>
+        </div>
+        <button id="btnCloseTheory" class="util-btn">✕ Fechar [ESC]</button>
+      </div>
+      <div class="theory-grid">
+        <article class="theory-card card-red">
+          <div class="theory-step">A • IA OFENSIVA ADAPTATIVA</div>
+          <h3>Polimorfismo, AST &amp; Thompson Sampling</h3>
+          <p>
+            O agente <strong>Red AI</strong> usa <code>Multi-Armed Bandit (Beta α,β)</code> e <strong>Algoritmo Genético</strong>
+            para reescrever a árvore sintática (<code>ast</code>), trocar laços <code>for→while</code> e cifrar com XOR/Base85.
+            Pelo <em>Efeito Avalanche</em> do SHA-256, 1 byte mudado zera a detecção do antivírus estático.
+          </p>
+          <button class="mini-action-btn red" data-theory-action="avalanche">▶ Provar Efeito Avalanche ([1] vs [2])</button>
+        </article>
+        <article class="theory-card card-amber">
+          <div class="theory-step">B • ATAQUE ADVERSARIAL ML</div>
+          <h3>Entropy Padding vs. Janela Deslizante 256B</h3>
+          <p>
+            Atacantes avançados injetam texto benigno ao redor do payload cifrado para <strong>derrubar a Entropia Global (&lt;5.1)</strong>
+            e enganar detectores simples. O Blue Team contra-ataca com <strong>Entropia em Janela Deslizante (12 blocos)</strong>,
+            revelando o pico local &gt;6.0 no mapa de calor!
+          </p>
+          <button class="mini-action-btn amber" data-theory-action="padding">🎭 Disparar Entropy Padding Real</button>
+        </article>
+        <article class="theory-card card-cyan">
+          <div class="theory-step">C • DEFESA EM PROFUNDIDADE</div>
+          <h3>Conselho de 4 Modelos + Active Learning</h3>
+          <p>
+            Em vez de 1 modelo frágil, 4 algoritmos heterogêneos votam juntos: <strong>RandomForest</strong> (XAI),
+            <strong>GradientBoosting</strong>, <strong>Rede Neural MLP (48→24)</strong> e <strong>IsolationForest</strong> (Zero-Day).
+            Pressione <code>[R]</code> para <strong>retreinar ao vivo</strong> com amostras capturadas em batalha!
+          </p>
+          <button class="mini-action-btn cyan" data-theory-action="retrain">⚡ Retreinar Conselho IA Agora [R]</button>
+        </article>
+        <article class="theory-card card-green">
+          <div class="theory-step">D • NEGATIVOS DIFÍCEIS (0% FP)</div>
+          <h3>Por que Compactados Legítimos não são Bloqueados?</h3>
+          <p>
+            Instaladores ZIP/Zlib têm entropia altíssima (&gt;7.2), mas possuem <strong>entropia uniforme</strong>,
+            <code>AST=0</code>, <code>Ofuscação=0</code> e <code>0 pings TCP</code>. O Conselho ML analisa 10 features reais em
+            conjunto e libera tráfego legítimo com <strong>0 Falsos Positivos</strong>!
+          </p>
+          <button class="mini-action-btn green" data-theory-action="hardneg">📦 Testar Compactado Legítimo (0 FP)</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- GAME MODE + TOWER COMMAND DOCK -->
+    <section class="command-dock">
+      <div class="mode-deck">
+        <div class="mode-tabs" role="tablist">
+          <button class="mode-tab active" data-mode="campaign" role="tab">🎯 Campanha (5 Ondas + BOSS)</button>
+          <button class="mode-tab" data-mode="coevolution" role="tab">⚔️ Auto-Duelo IA vs. IA</button>
+          <button class="mode-tab" data-mode="sandbox" role="tab">🧪 Sandbox Livre</button>
+        </div>
+
+        <!-- CAMPAIGN CONTROLS -->
+        <div id="controls-campaign" class="mode-panel">
+          <div class="wave-pills">
+            <button class="wave-btn active" data-wave="1">W1<small>Base</small></button>
+            <button class="wave-btn" data-wave="2">W2<small>Poly</small></button>
+            <button class="wave-btn" data-wave="3">W3<small>AST</small></button>
+            <button class="wave-btn" data-wave="4">W4<small>Padding</small></button>
+            <button class="wave-btn boss-pill" data-wave="5">👑 W5<small>BOSS</small></button>
+          </div>
+          <button id="btnLaunchWave" class="primary-cta pulse-cta">▶ LANÇAR ONDA 1</button>
+          <span id="waveDescHint" class="dock-hint">Original + Legítimo + 1º Polimórfico XOR</span>
+        </div>
+
+        <!-- CO-EVOLUTION AUTO DUEL CONTROLS -->
+        <div id="controls-coevolution" class="mode-panel hidden">
+          <button id="btnAutoDuel" class="primary-cta duel-cta">⚔️ INICIAR AUTO-DUELO IA vs. IA</button>
+          <button id="btnStepDuel" class="action-btn red">⚡ +1 Turno Co-Evolutivo</button>
+          <span class="dock-hint">
+            Dica ao vivo: desligue <code>[E] ML</code> + <code>[D] Zero-Day</code> e veja a Red AI descobrir <strong>Entropy Padding</strong> sozinha!
+          </span>
+        </div>
+
+        <!-- SANDBOX CONTROLS -->
+        <div id="controls-sandbox" class="mode-panel hidden">
+          <button class="action-btn amber" id="btnOrig">[1] Original</button>
+          <button class="action-btn red" id="btnPoly">[2] Polimórfico IA</button>
+          <button class="action-btn cyan" id="btnMixed">[3] Onda Mista</button>
+          <button class="action-btn violet" id="btnStress">[7] Onda x8</button>
+          <button class="action-btn orange" data-spawn-strategy="adversarial_entropy_padding">🎭 Entropy Padding</button>
+          <button class="action-btn purple" data-spawn-strategy="ast_metamorphic_stealth">👻 AST Furtivo</button>
+          <button class="action-btn boss-btn" data-spawn-strategy="boss_coevolution_hydra">👑 BOSS Hidra</button>
+          <button class="action-btn green" data-spawn-strategy="legit_packed">📦 Legítimo ZIP</button>
+        </div>
+      </div>
+
+      <!-- 4 INTERACTIVE DEFENSE TOWERS + RETRAIN -->
+      <div class="tower-deck">
+        <div class="tower-switches">
+          <button class="tower-switch on" id="sw-signature_wall" data-tower="signature_wall" title="Torre 1: Muralha Legada SHA-256 [Q]">
+            <span class="tw-key">Q</span>
+            <span class="tw-info"><strong>🛡️ SHA-256</strong><small>ON</small></span>
+          </button>
+          <button class="tower-switch on" id="sw-entropy_ast_turret" data-tower="entropy_ast_turret" title="Torre 2: Torreta Entropia Global + AST [W]">
+            <span class="tw-key">W</span>
+            <span class="tw-info"><strong>🔬 Entropia</strong><small>ON</small></span>
+          </button>
+          <button class="tower-switch on" id="sw-ml_council" data-tower="ml_council" title="Torre 3: Conselho ML (RF + GB + MLP Neural) [E]">
+            <span class="tw-key">E</span>
+            <span class="tw-info"><strong>🧠 ML 4-IA</strong><small>ON</small></span>
+          </button>
+          <button class="tower-switch on" id="sw-zeroday_sentinel" data-tower="zeroday_sentinel" title="Torre 4: Sentinela Zero-Day (IsolationForest + EDR) [D]">
+            <span class="tw-key">D</span>
+            <span class="tw-info"><strong>👁️ Zero-Day</strong><small>ON</small></span>
+          </button>
+        </div>
+        <div class="tower-actions">
+          <button id="btnToggleAllAI" class="action-btn shield-btn" title="Ligar/Desligar todas as Torres de IA [4]">🛡 [4] IA: ON</button>
+          <button id="btnRetrain" class="action-btn retrain-btn" title="Retreino Adversarial Online (Active Learning) [R]">
+            ⚡ [R] Retreinar IA <span id="retrainBadge" class="mini-badge">0</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HERO BATTLEMAP CANVAS -->
+    <section class="arena-stage">
+      <div class="canvas-topbar">
+        <div class="stage-legend">
+          <span><i class="dot amber"></i>Original</span>
+          <span><i class="dot green"></i>Legítimo</span>
+          <span><i class="dot cyan"></i>Compactado ZIP</span>
+          <span><i class="dot red"></i>Raider Polimórfico</span>
+          <span><i class="dot purple"></i>AST Furtivo</span>
+          <span><i class="dot orange"></i>Mimic Padding</span>
+          <span><i class="dot magenta"></i>👑 BOSS Hidra</span>
+        </div>
+        <div class="stage-kpis">
+          <span>AV Bloqueou: <strong id="kpiAvBlocked" class="neon-amber">0</strong></span>
+          <span>AV Evadido: <strong id="kpiAvBypassed" class="neon-red">0</strong></span>
+          <span>IA Interceptou: <strong id="kpiAiCaught" class="neon-cyan">0</strong></span>
+          <span>Breaches: <strong id="kpiBreaches" class="neon-red">0</strong></span>
+          <span>Falsos Positivos: <strong id="kpiFP" class="neon-green">0</strong></span>
+          <span>Latência IA: <strong id="kpiLatency" class="neon-violet">0.0 ms</strong></span>
+        </div>
+      </div>
+
+      <div class="canvas-wrapper">
+        <canvas id="battleCanvas"></canvas>
+
+        <!-- CINEMATIC WAVE / EVENT SPLASH BANNER -->
+        <div id="waveBanner" class="wave-banner hidden">
+          <div class="wave-banner-tag" id="waveBannerTag">ONDA EM ANDAMENTO</div>
+          <div class="wave-banner-title" id="waveBannerTitle">ONDA 1 — RECONHECIMENTO</div>
+          <div class="wave-banner-sub" id="waveBannerSub">Execução real em sandbox e inferência scikit-learn</div>
+        </div>
+
+        <!-- CAMPAIGN DEBRIEF / GAME OVER OVERLAY -->
+        <div id="debriefOverlay" class="debrief-overlay hidden">
+          <div class="debrief-card">
+            <div class="debrief-rank" id="debriefRank">S+</div>
+            <h2 id="debriefTitle">MISSÃO CONCLUÍDA — PERÍMETRO PROTEGIDO!</h2>
+            <p id="debriefSummary">Todas as 5 ondas incluindo a Hidra Co-Evolutiva foram neutralizadas em tempo real.</p>
+            <div class="debrief-stats">
+              <div><span>SCORE FINAL</span><strong id="debriefScore">0</strong></div>
+              <div><span>HP SERVIDOR</span><strong id="debriefHp">100%</strong></div>
+              <div><span>MAX COMBO</span><strong id="debriefCombo">x0</strong></div>
+              <div><span>FALSOS POSITIVOS</span><strong id="debriefFP">0</strong></div>
+            </div>
+            <div class="debrief-btns">
+              <button id="btnDebriefContinue" class="action-btn cyan">Continuar na Arena</button>
+              <button id="btnDebriefRestart" class="primary-cta">↺ Nova Campanha</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas-hint-bar">
+          💡 <strong>Interativo:</strong> Clique em qualquer <strong>Torre</strong> no mapa para ligar/desligar ou clique em qualquer <strong>Pacote</strong> voando para travar mira e inspecionar!
+        </div>
+      </div>
+    </section>
+
+    <!-- TACTICAL COMMAND DECK (3 PANELS BELOW MAP) -->
+    <section class="command-grid">
+      <!-- PANEL 1: DUAL AI BRAINS (BLUE 4-MODEL COUNCIL + RED THOMPSON SAMPLING) -->
+      <div class="deck-panel">
+        <div class="panel-head">
+          <h3>🤖 CÉREBROS DAS IAs (TEMPO REAL)</h3>
+          <div class="subtabs">
+            <button class="subtab active" data-brain="both">Ambos</button>
+            <button class="subtab" data-brain="blue">Blue 4-IA</button>
+            <button class="subtab" data-brain="red">Red MAB</button>
+          </div>
+        </div>
+
+        <div id="brainBlueSection" class="brain-block">
+          <div class="block-title">
+            <span>🔵 Conselho Defensivo Blue AI (<span id="blueVersionLbl">v1.0</span>)</span>
+            <span class="muted-small" id="blueAccLbl">AUC 100%</span>
+          </div>
+          <div class="council-meters">
+            <div class="meter-row">
+              <span class="meter-lbl">🌲 RandomForest</span>
+              <div class="meter-track"><div class="meter-fill cyan" id="voteRF" style="width:0%"></div></div>
+              <strong id="voteRFVal">0%</strong>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">🚀 GradientBoosting</span>
+              <div class="meter-track"><div class="meter-fill blue" id="voteGB" style="width:0%"></div></div>
+              <strong id="voteGBVal">0%</strong>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">🧠 MLP Neural Net</span>
+              <div class="meter-track"><div class="meter-fill violet" id="voteMLP" style="width:0%"></div></div>
+              <strong id="voteMLPVal">0%</strong>
+            </div>
+            <div class="meter-row">
+              <span class="meter-lbl">👁️ IsolationForest</span>
+              <div class="meter-track"><div class="meter-fill amber" id="voteISO" style="width:0%"></div></div>
+              <strong id="voteISOVal">NORMAL</strong>
+            </div>
+          </div>
+        </div>
+
+        <div id="brainRedSection" class="brain-block">
+          <div class="block-title">
+            <span>🔴 Agente Ofensivo Red AI — Thompson Sampling</span>
+            <span class="muted-small" id="redEvasionRateLbl">Evasão: 0%</span>
+          </div>
+          <div id="redArmsList" class="red-arms-list">
+            <div class="empty-note">Lance um ataque para ver o Multi-Armed Bandit evoluir suas probabilidades Beta(α, β).</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: FORENSIC INSPECTOR + 12-BIN ENTROPY HEATMAP + MITRE + XAI -->
+      <div class="deck-panel">
+        <div class="panel-head">
+          <h3>🔬 INSPETOR FORENSE &amp; XAI</h3>
+          <button id="btnOpenDiff" class="action-btn cyan small-btn" title="Comparar código original vs. mutado [C]">🔬 [C] Diff Código Real</button>
+        </div>
+
+        <div id="inspectorEmpty" class="empty-note">
+          Dispare uma onda ou clique em qualquer pacote no radar para inspecionar SHA-256, Entropia em Janela 256B, AST, MITRE ATT&amp;CK e XAI.
+        </div>
+
+        <div id="inspectorBody" class="inspector-body hidden">
+          <div class="insp-top">
+            <div>
+              <span id="inspId" class="id-badge">PKT-001</span>
+              <strong id="inspFile">payload.py</strong>
+            </div>
+            <span id="inspVerdict" class="verdict-pill">INTERCEPTADO</span>
+          </div>
+          <div id="inspTech" class="insp-tech">—</div>
+
+          <div class="insp-metrics-grid">
+            <div class="m-box"><span>Entropia Global</span><strong id="inspEnt">0.00</strong></div>
+            <div class="m-box"><span>Pico Janela 256B</span><strong id="inspMaxWin">0.00</strong></div>
+            <div class="m-box"><span>Nós AST / McCabe</span><strong id="inspAst">0 / 0</strong></div>
+            <div class="m-box"><span>Risco Conselho</span><strong id="inspRisk">0%</strong></div>
+          </div>
+
+          <div class="hash-line">
+            <span>SHA-256:</span> <code id="inspSha">—</code>
+          </div>
+
+          <!-- 12-BIN WINDOWED ENTROPY HEATMAP -->
+          <div class="heatmap-box">
+            <div class="heatmap-head">
+              <span>📊 Mapa de Entropia em 12 Janelas (Anti-Padding)</span>
+              <span id="inspPaddingBadge" class="pad-badge hidden">⚠ ENTROPY PADDING DETECTADO</span>
+            </div>
+            <div id="entropyHeatmap" class="heatmap-bars"></div>
+          </div>
+
+          <!-- MITRE ATT&CK TAGS -->
+          <div class="mitre-row" id="mitreRow"></div>
+
+          <!-- REAL SANDBOX TELEMETRY -->
+          <div class="sandbox-strip" id="sandboxStrip">
+            <span>Sandbox I/O: <strong id="inspIO">0 KB</strong></span>
+            <span>Pings TCP 59999: <strong id="inspPings">0</strong></span>
+            <span>Exec: <strong id="inspExec">0 ms</strong></span>
+          </div>
+
+          <!-- XAI TOP REASONS -->
+          <div class="xai-box">
+            <div class="block-title"><span>🎯 Explicabilidade (XAI) — Por que a IA decidiu assim?</span></div>
+            <div id="xaiList" class="xai-list"></div>
+          </div>
+
+          <p id="inspNote" class="insp-note"></p>
+        </div>
+      </div>
+
+      <!-- PANEL 3: LIVE SOC EVENT FEED & QUARANTINE -->
+      <div class="deck-panel">
+        <div class="panel-head">
+          <h3>📡 LOG TÁTICO SOC</h3>
+          <span class="muted-small" id="feedCounter">0 eventos</span>
+        </div>
+        <div id="eventFeed" class="event-feed">
+          <div class="empty-note">Aguardando tráfego na Arena... Clique em <strong>LANÇAR ONDA 1</strong> para começar!</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- SIDE-BY-SIDE REAL CODE DIFF MODAL [C] -->
+  <div id="diffModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="diffModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="tag-pill">INSPEÇÃO DE CÓDIGO PYTHON REAL (ZERO MOCK)</span>
+          <h2 id="diffModalTitle">Diff: Original vs. Variante Mutada</h2>
+          <p id="diffModalMeta" class="muted-small">—</p>
+        </div>
+        <button id="btnCloseDiff" class="util-btn">✕ Fechar [ESC]</button>
+      </div>
+      <div class="diff-grid">
+        <div class="diff-col">
+          <div class="diff-col-head">📄 Código Base Original (Assinatura Conhecida)</div>
+          <pre id="diffOriginal" class="code-pane"></pre>
+        </div>
+        <div class="diff-col">
+          <div class="diff-col-head mutated">🧬 Variante Gerada pelo Red AI (AST / Polimorfismo / Padding)</div>
+          <pre id="diffMutated" class="code-pane"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/game.js"></script>
+</body>
+</html>
