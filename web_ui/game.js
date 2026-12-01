@@ -1201,13 +1201,11 @@
   function applyServerState(sv) {
     state.server = sv;
     const st = sv.stats || {};
-    const credits = st.credits ?? 0;
 
     // Top HUD
     const defEl = document.getElementById("hudDefcon");
     defEl.className = `hud-pill defcon-${st.defcon || 5}`;
     document.getElementById("valDefcon").textContent = String(st.defcon || 5);
-    document.getElementById("valCredits").textContent = `$${credits}`;
     document.getElementById("valScore").textContent = String(st.score || 0);
     document.getElementById("valCombo").textContent = `x${st.combo || 0}`;
     document.getElementById("valRank").textContent = st.rank || "S+";
@@ -1232,17 +1230,15 @@
     document.getElementById("kpiFP").textContent = String(st.false_positives || 0);
     document.getElementById("kpiLatency").textContent = `${(st.avg_latency_ms || 0).toFixed(1)} ms`;
 
-    // 4 Upgradeable Towers
+    // 4 Upgradeable Towers (100% livres para demonstração ao vivo)
     const towers = sv.towers || {};
     const lvls = sv.tower_levels || {};
-    const costs = sv.upgrade_costs || {};
     for (const key of ["signature_wall", "entropy_ast_turret", "ml_council", "zeroday_sentinel"]) {
       const card = document.getElementById(`card-${key}`);
       const lvlEl = document.getElementById(`lvl-${key}`);
       const upgBtn = document.getElementById(`upg-${key}`);
       const isOn = Boolean(towers[key]);
       const lv = lvls[key] || 1;
-      const cost = costs[key] || 0;
       if (card) { card.classList.toggle("on", isOn); card.classList.toggle("off", !isOn); }
       if (lvlEl) lvlEl.textContent = `${stars(lv)} LVL ${lv} • ${isOn ? "ON" : "OFF"}`;
       if (upgBtn) {
@@ -1251,14 +1247,14 @@
           upgBtn.classList.add("maxed");
           upgBtn.disabled = true;
         } else {
-          upgBtn.textContent = `⬆ $${cost}`;
+          upgBtn.textContent = `⬆ LVL ${lv + 1}`;
           upgBtn.classList.remove("maxed");
-          upgBtn.disabled = credits < cost;
+          upgBtn.disabled = false;
         }
       }
     }
 
-    // Active Abilities
+    // Active Abilities (livres para demonstração)
     const ab = sv.abilities || {};
     const hpC = ab.honeypot_charges || 0;
     const empC = ab.emp_charges || 0;
@@ -1266,9 +1262,9 @@
     const chEmp = document.getElementById("chEmp");
     chHp.textContent = `×${hpC}`; chHp.classList.toggle("hidden", hpC <= 0);
     chEmp.textContent = `×${empC}`; chEmp.classList.toggle("hidden", empC <= 0);
-    document.getElementById("btnAbHoneypot").disabled = credits < (ab.costs?.honeypot || 120);
-    document.getElementById("btnAbEmp").disabled = credits < (ab.costs?.emp || 160);
-    document.getElementById("btnAbPatch").disabled = credits < (ab.costs?.patch || 180) || (st.server_hp ?? 100) >= 100;
+    document.getElementById("btnAbHoneypot").disabled = false;
+    document.getElementById("btnAbEmp").disabled = false;
+    document.getElementById("btnAbPatch").disabled = (st.server_hp ?? 100) >= 100;
 
     const allAiBtn = document.getElementById("btnToggleAllAI");
     allAiBtn.textContent = sv.ai_shield_enabled ? "🛡 [4] IA: ON" : "⚠ [4] IA: OFF";
@@ -1622,7 +1618,7 @@
     const sv = await apiPost("/api/reset");
     applyServerState(sv);
     updateWaveUI(1);
-    showBanner("ARENA RESETADA", "HP 100% • $400 CREDITS • BLUE v1.0", "Conhecimento Zero-Day reiniciado para demonstração limpa!");
+    showBanner("ARENA RESETADA", "HP 100% • BLUE AI v1.0", "Conhecimento Zero-Day e contadores reiniciados para nova demonstração!");
   }
 
   function startAutoDuel() {

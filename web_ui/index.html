@@ -25,10 +25,6 @@
           <span class="pill-label">DEFCON</span>
           <strong id="valDefcon">5</strong>
         </div>
-        <div class="hud-pill credits-pill" title="Créditos SOC para Upgrades e Habilidades Ativas">
-          <span class="pill-label">CREDITS</span>
-          <strong id="valCredits" class="neon-green">$400</strong>
-        </div>
         <div class="hud-pill">
           <span class="pill-label">SCORE</span>
           <strong id="valScore" class="neon-cyan">0</strong>
@@ -181,7 +177,7 @@
               <span class="tw-key">Q</span>
               <span class="tw-meta"><strong>🛡️ SHA-256</strong><small id="lvl-signature_wall">★ LVL 1 • ON</small></span>
             </button>
-            <button class="tw-upg" data-upgrade="signature_wall" id="upg-signature_wall" title="Upgrade Torre">⬆ $150</button>
+            <button class="tw-upg" data-upgrade="signature_wall" id="upg-signature_wall" title="Evoluir Torre (LVL 1 → 3)">⬆ Evoluir</button>
           </div>
 
           <div class="tower-card on" id="card-entropy_ast_turret">
@@ -189,7 +185,7 @@
               <span class="tw-key">W</span>
               <span class="tw-meta"><strong>🔬 Entropia</strong><small id="lvl-entropy_ast_turret">★ LVL 1 • ON</small></span>
             </button>
-            <button class="tw-upg" data-upgrade="entropy_ast_turret" id="upg-entropy_ast_turret" title="Upgrade (LVL 2 CFG / LVL 3 Janela 256B)">⬆ $150</button>
+            <button class="tw-upg" data-upgrade="entropy_ast_turret" id="upg-entropy_ast_turret" title="Evoluir (LVL 2 CFG / LVL 3 Janela 256B)">⬆ Evoluir</button>
           </div>
 
           <div class="tower-card on" id="card-ml_council">
@@ -197,7 +193,7 @@
               <span class="tw-key">E</span>
               <span class="tw-meta"><strong>🧠 ML 5-IA</strong><small id="lvl-ml_council">★ LVL 1 • ON</small></span>
             </button>
-            <button class="tw-upg" data-upgrade="ml_council" id="upg-ml_council" title="Upgrade sensibilidade do Conselho ML">⬆ $150</button>
+            <button class="tw-upg" data-upgrade="ml_council" id="upg-ml_council" title="Evoluir sensibilidade do Conselho ML">⬆ Evoluir</button>
           </div>
 
           <div class="tower-card on" id="card-zeroday_sentinel">
@@ -205,20 +201,20 @@
               <span class="tw-key">D</span>
               <span class="tw-meta"><strong>👁️ Zero-Day</strong><small id="lvl-zeroday_sentinel">★ LVL 1 • ON</small></span>
             </button>
-            <button class="tw-upg" data-upgrade="zeroday_sentinel" id="upg-zeroday_sentinel" title="Upgrade alcance IsolationForest + EDR">⬆ $150</button>
+            <button class="tw-upg" data-upgrade="zeroday_sentinel" id="upg-zeroday_sentinel" title="Evoluir sensibilidade IsolationForest + EDR">⬆ Evoluir</button>
           </div>
         </div>
 
         <!-- ACTIVE TACTICAL ABILITIES -->
         <div class="ability-bar">
           <button id="btnAbHoneypot" class="ab-btn gold" title="Implanta Isca Holográfica para capturar InfoStealer, Worm e C2 [H]">
-            🍯 [H] Honeypot <span>$120</span> <em id="chHoneypot" class="ab-charge hidden">×0</em>
+            🍯 [H] Honeypot <em id="chHoneypot" class="ab-charge hidden">×0</em>
           </button>
           <button id="btnAbEmp" class="ab-btn cyan" title="Pulso EMP desacelera ameaças e turbina o Conselho ML [X]">
-            ⚡ [X] EMP <span>$160</span> <em id="chEmp" class="ab-charge hidden">×0</em>
+            ⚡ [X] Pulso EMP <em id="chEmp" class="ab-charge hidden">×0</em>
           </button>
           <button id="btnAbPatch" class="ab-btn green" title="Repara +25% de HP do Servidor Alvo [P]">
-            🔧 [P] +25% HP <span>$180</span>
+            🔧 [P] +25% HP
           </button>
           <button id="btnRetrain" class="ab-btn violet" title="Retreino Adversarial Online dos 5 Modelos [R]">
             🧬 [R] Retreinar <em id="retrainBadge" class="ab-charge">+0</em>
@@ -282,7 +278,7 @@
         </div>
 
         <div class="canvas-hint-bar">
-          💡 <strong>Dica:</strong> Clique em uma <strong>Torre</strong> no mapa para ligar/desligar, use <strong>⬆ $150</strong> para evoluir até LVL 3, ou clique em um <strong>Pacote</strong> para travar mira!
+          💡 <strong>Interativo:</strong> Clique em uma <strong>Torre</strong> para ligar/desligar, use <strong>⬆ Evoluir</strong> (LVL 1→3) ou clique em um <strong>Pacote</strong> para travar mira e inspecionar!
         </div>
       </div>
     </section>

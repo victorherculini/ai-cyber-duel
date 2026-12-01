@@ -17,10 +17,10 @@ Servidor web embutido 100% offline (stdlib `http.server` + `web_ui/`), integrand
       Conselho de 5 Modelos (`RandomForest`, `ExtraTrees`, `GradientBoosting`,
       `MLP Neural Net`, `IsolationForest`) + Classificador Multi-Classe de Família +
       Auto-SOAR (síntese automática de Regras Sigma + Retreino Online Active Learning).
-  - Mecânicas de Jogo Tower Defense:
-      Economia (`Credits $`), Upgrades de Torre (`LVL 1→3`), Habilidades Ativas
-      (`Honeypot Decoy`, `EMP Pulse`, `Patch +25% HP`, `Active Learning Retrain`),
-      `Auto-SOAR IA`, 5 Ondas de Campanha + BOSS e Auto-Duelo Co-Evolutivo IA vs. IA!
+  - Mecânicas de Jogo Tower Defense (100% livres para demonstração ao vivo):
+      Evolução de Torres (`LVL 1→3`), Habilidades Ativas (`Honeypot Decoy`,
+      `EMP Pulse`, `Patch +25% HP`, `Active Learning Retrain`), `Auto-SOAR IA`,
+      5 Ondas de Campanha + BOSS e Auto-Duelo Co-Evolutivo IA vs. IA!
 
 Uso:
   python3 web_arena.py
@@ -73,8 +73,7 @@ WEB_EXEC_DIR = SANDBOX_DIR / "web_exec"
 
 LOOPBACK_PORTS: tuple[int, ...] = (59995, 59996, 59997, 59998, 59999)
 
-UPGRADE_COSTS: dict[int, int] = {1: 150, 2: 250}  # LVL 1->2 = $150, LVL 2->3 = $250
-ABILITY_COSTS: dict[str, int] = {"honeypot": 120, "emp": 160, "patch": 180}
+VALID_ABILITIES: tuple[str, ...] = ("honeypot", "emp", "patch")
 
 STATIC_CONTENT_TYPES: dict[str, str] = {
     ".html": "text/html; charset=utf-8",
@@ -304,7 +303,6 @@ class CyberDuelArenaEngine:
                 "false_positives": 0,
                 "bosses_defeated": 0,
                 "server_hp": 100,
-                "credits": 400,
                 "avg_latency_ms": 0.0,
                 "score": 0,
                 "combo": 0,
@@ -357,13 +355,9 @@ class CyberDuelArenaEngine:
             "auto_soar_enabled": self.auto_soar_enabled,
             "towers": dict(self.towers),
             "tower_levels": dict(self.tower_levels),
-            "upgrade_costs": {
-                k: UPGRADE_COSTS.get(lvl, 0) for k, lvl in self.tower_levels.items()
-            },
             "abilities": {
                 "honeypot_charges": self.honeypot_charges,
                 "emp_charges": self.emp_charges,
-                "costs": dict(ABILITY_COSTS),
             },
             "known_original_sha256": self.original_sha256,
             "original_ast_nodes": self.original_ast_nodes,
@@ -448,14 +442,6 @@ class CyberDuelArenaEngine:
             lvl = self.tower_levels[tower_name]
             if lvl >= 3:
                 return {"ok": False, "reason": "Torre já está no nível máximo (LVL 3)!", "state": self._snapshot_unlocked()}
-            cost = UPGRADE_COSTS[lvl]
-            if self.stats["credits"] < cost:
-                return {
-                    "ok": False,
-                    "reason": f"Créditos insuficientes (${self.stats['credits']} < ${cost})",
-                    "state": self._snapshot_unlocked(),
-                }
-            self.stats["credits"] -= cost
             self.tower_levels[tower_name] = lvl + 1
             self.towers[tower_name] = True
             self.stats["score"] += 150
@@ -463,25 +449,16 @@ class CyberDuelArenaEngine:
                 "ok": True,
                 "tower": tower_name,
                 "new_level": lvl + 1,
-                "cost": cost,
                 "state": self._snapshot_unlocked(),
             }
 
     def use_ability(self, ability: str) -> dict[str, Any]:
         with self._lock:
-            if ability not in ABILITY_COSTS:
+            if ability not in VALID_ABILITIES:
                 return {"ok": False, "reason": "Habilidade inválida", "state": self._snapshot_unlocked()}
-            cost = ABILITY_COSTS[ability]
-            if self.stats["credits"] < cost:
-                return {
-                    "ok": False,
-                    "reason": f"Créditos insuficientes (${self.stats['credits']} < ${cost})",
-                    "state": self._snapshot_unlocked(),
-                }
             if ability == "patch" and self.stats["server_hp"] >= 100:
                 return {"ok": False, "reason": "Servidor já está com HP 100%!", "state": self._snapshot_unlocked()}
 
-            self.stats["credits"] -= cost
             msg = ""
             if ability == "honeypot":
                 self.honeypot_charges = min(6, self.honeypot_charges + 3)
@@ -496,7 +473,6 @@ class CyberDuelArenaEngine:
             return {
                 "ok": True,
                 "ability": ability,
-                "cost": cost,
                 "message": msg,
                 "state": self._snapshot_unlocked(),
             }
@@ -625,7 +601,6 @@ class CyberDuelArenaEngine:
             self.stats["av_blocked"] += 1
             self.stats["combo"] += 1
             self.stats["max_combo"] = max(self.stats["max_combo"], self.stats["combo"])
-            self.stats["credits"] += 50
             score_delta = 100
             self.stats["score"] += score_delta
             outcome = "AV_BLOCKED"
@@ -788,8 +763,6 @@ class CyberDuelArenaEngine:
             self.stats["max_combo"] = max(self.stats["max_combo"], self.stats["combo"])
             if is_boss:
                 self.stats["bosses_defeated"] += 1
-            credits_gain = 320 if is_boss else (135 if was_unseen_family else 85)
-            self.stats["credits"] += credits_gain
             base_pts = 500 if is_boss else (260 if was_unseen_family else 170)
             score_delta = int(base_pts * (1.0 + min(1.5, self.stats["combo"] * 0.1)))
             self.stats["score"] += score_delta
@@ -803,7 +776,7 @@ class CyberDuelArenaEngine:
             )
             self.blue_ai.last_thought = (
                 f"BLUE AI [{self.blue_ai.metrics['version']}]: [{art['family_short']}] contido por {ai_eval['triggered_by']} "
-                f"(risco {ai_eval['ensemble_risk_pct']}%, atribuição: {ai_eval['predicted_family']}). +${credits_gain} créditos!"
+                f"(risco {ai_eval['ensemble_risk_pct']}%, atribuição: {ai_eval['predicted_family']})."
             )
         else:
             outcome = "BREACH"
@@ -1035,7 +1008,6 @@ class CyberDuelArenaEngine:
             self.stats["ai_legit_passed"] += 1
             self.stats["combo"] += 1
             self.stats["max_combo"] = max(self.stats["max_combo"], self.stats["combo"])
-            self.stats["credits"] += 55 if packed else 40
             score_delta = 120 if packed else 85
             self.stats["score"] += score_delta
             v = ai_eval["council_votes"]

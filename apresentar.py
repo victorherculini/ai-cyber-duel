@@ -170,7 +170,8 @@ def render_menu(auto_mode: bool) -> None:
             f"[white]Variantes:[/white] [cyan]{poly_count}[/cyan]  |  "
             f"[white]Quarentena:[/white] [yellow]{quarantine_count}[/yellow]  |  "
             f"[white]Relatório SOC:[/white] {report_badge}  |  "
-            f"[white]Dashboard PNG:[/white] {png_badge}",
+            f"[white]Dashboard PNG:[/white] {png_badge}\n"
+            "[dim]Roteiro no palco: [bold yellow][1]→[2]→[3][/bold yellow] Clássico  •  [bold yellow][4]→[5]→[7][/bold yellow] AST + SO  •  [bold yellow][8][/bold yellow] Jogo Web  •  [bold yellow][9][/bold yellow] IA v3  •  [bold yellow][0][/bold yellow] Limpar[/dim]",
             border_style="blue",
             box=box.DOUBLE,
             padding=(1, 2),
