@@ -251,34 +251,8 @@
       <div class="canvas-wrapper">
         <canvas id="battleCanvas"></canvas>
 
-        <!-- CINEMATIC BANNER -->
-        <div id="waveBanner" class="wave-banner hidden">
-          <div class="wave-banner-tag" id="waveBannerTag">ONDA EM ANDAMENTO</div>
-          <div class="wave-banner-title" id="waveBannerTitle">ONDA 1</div>
-          <div class="wave-banner-sub" id="waveBannerSub">Execução real em sandbox e inferência scikit-learn</div>
-        </div>
-
-        <!-- CAMPAIGN DEBRIEF OVERLAY -->
-        <div id="debriefOverlay" class="debrief-overlay hidden">
-          <div class="debrief-card">
-            <div class="debrief-rank" id="debriefRank">S+</div>
-            <h2 id="debriefTitle">MISSÃO CONCLUÍDA!</h2>
-            <p id="debriefSummary">Todas as 5 ondas incluindo a APT-Ω Hidra foram enfrentadas com IA real.</p>
-            <div class="debrief-stats">
-              <div><span>SCORE</span><strong id="debriefScore">0</strong></div>
-              <div><span>HP FINAL</span><strong id="debriefHp">100%</strong></div>
-              <div><span>REGRAS SIGMA</span><strong id="debriefSigma">0</strong></div>
-              <div><span>FALSOS POS.</span><strong id="debriefFP">0</strong></div>
-            </div>
-            <div class="debrief-btns">
-              <button id="btnDebriefContinue" class="action-btn cyan">Continuar na Arena</button>
-              <button id="btnDebriefRestart" class="primary-cta">↺ Nova Campanha</button>
-            </div>
-          </div>
-        </div>
-
         <div class="canvas-hint-bar">
-          💡 <strong>Interativo:</strong> Clique em uma <strong>Torre</strong> para ligar/desligar, use <strong>⬆ Evoluir</strong> (LVL 1→3) ou clique em um <strong>Pacote</strong> para travar mira e inspecionar!
+          💡 <strong>Interativo:</strong> Clique em uma <strong>Torre</strong> para ligar/desligar, use <strong>⬆ Evoluir</strong> (LVL 1→3) ou clique em um <strong>Pacote</strong> para travar mira e ver a explicação no Log!
         </div>
       </div>
     </section>
@@ -417,14 +391,22 @@
         </div>
       </div>
 
-      <!-- PANEL 3: LIVE SOC EVENT FEED -->
+      <!-- PANEL 3: LIVE EXPLAINED SOC LOG (PRESENTATION-READY) -->
       <div class="deck-panel">
         <div class="panel-head">
-          <h3>📡 LOG TÁTICO SOC &amp; ZERO-DAYS</h3>
-          <span class="muted-small" id="feedCounter">0 eventos</span>
+          <h3>📡 LOG EXPLICADO (ROTEIRO AO VIVO)</h3>
+          <div class="subtabs">
+            <button class="subtab active" data-logfilter="all">Todos</button>
+            <button class="subtab" data-logfilter="packets">Pacotes</button>
+            <button class="subtab" data-logfilter="system">Sistema/IA</button>
+          </div>
+        </div>
+        <div class="log-meta-bar">
+          <span class="muted-small" id="feedCounter">0 registros</span>
+          <span class="muted-small">Clique em um pacote para inspecionar • Duplo clique abre o Diff [C]</span>
         </div>
         <div id="eventFeed" class="event-feed">
-          <div class="empty-note">Aguardando tráfego... Clique em <strong>LANÇAR ONDA 1</strong> ou teste <strong>W2 Zero-Day</strong>!</div>
+          <div class="empty-note">Aguardando tráfego... Clique em <strong>LANÇAR ONDA 1</strong> e acompanhe aqui a explicação didática de cada evento!</div>
         </div>
       </div>
     </section>

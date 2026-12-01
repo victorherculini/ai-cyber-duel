@@ -84,9 +84,12 @@
     speedFactor: 1.0,
     busy: false,
     brainTab: "both",
+    logFilter: "all",
+    systemNotes: [],
+    noteSeq: 0,
     selectedPacket: null,
     lockedUnitId: null,
-    debriefShownForHp0: false,
+    hpZeroLogged: false,
     hoverTower: null,
   };
 
@@ -118,7 +121,6 @@
   let retrainPulse = 0;
   let empPulse = 0;
   let forgePulse = 0;
-  let bannerTimer = null;
 
   const LANES = [0.27, 0.50, 0.73];
 
@@ -298,25 +300,25 @@
       Sound.spawn(isBoss);
 
       if (isBoss) {
-        showBanner(
-          "⚠ ALERTA MÁXIMO — KILL CHAIN 3-ESTÁGIOS",
-          "👑 BOSS: APT-Ω HIDRA CO-EVOLUTIVA",
-          "Fileless RAM → Vault Harvest → Port-Scan 59996..59999 → Ransom Burst!",
+        addSystemLog(
+          "👑 BOSS EM CAMPO — APT-Ω HIDRA (KILL CHAIN 3-ESTÁGIOS)",
+          "Executa 3 ataques simultâneos no sandbox: carregamento Fileless em RAM → roubo no cofre → varredura de portas 59996..59999 + rajada Ransomware.",
           "boss"
         );
       } else if (pkt.auto_soar_event) {
         const ev = pkt.auto_soar_event;
-        const ruleTxt = ev.sigma_rule ? ` + Regra ${ev.sigma_rule.id} criada!` : "";
+        const ruleTxt = ev.sigma_rule
+          ? `Regra criada: ${ev.sigma_rule.id} (IF ${ev.sigma_rule.expression}).`
+          : "Pesos dos 5 modelos atualizados.";
         setTimeout(() => {
           retrainPulse = 1.0;
           Sound.retrain();
-          showBanner(
-            "🤖 AUTO-SOAR ATIVADO — APRENDIZADO ONLINE",
-            `BLUE AI EVOLUIU → ${ev.new_version}${ruleTxt}`,
-            `Zero-Day (${pkt.family_short || pkt.family}) incorporado nos 5 modelos em ${ev.train_ms} ms!`,
+          addSystemLog(
+            `🤖 AUTO-SOAR: Blue AI evoluiu para ${ev.new_version} (${ev.train_ms} ms)`,
+            `A IA defensiva aprendeu a família inédita "${pkt.family_short || pkt.family}" ao vivo! ${ruleTxt}`,
             "gold"
           );
-        }, 700);
+        }, 550);
       }
     }, delayMs);
   }
@@ -1161,40 +1163,36 @@
     svg.innerHTML = parts.join("");
   }
 
-  // ===================== HUD & PANELS =====================
-  function showBanner(tag, title, sub, theme = "cyan") {
-    const el = document.getElementById("waveBanner");
-    document.getElementById("waveBannerTag").textContent = tag;
-    document.getElementById("waveBannerTitle").textContent = title;
-    document.getElementById("waveBannerSub").textContent = sub;
-    el.classList.toggle("boss-mode", theme === "boss");
-    el.classList.toggle("gold-mode", theme === "gold");
-    el.classList.remove("hidden");
-    if (bannerTimer) clearTimeout(bannerTimer);
-    bannerTimer = setTimeout(() => el.classList.add("hidden"), theme === "boss" ? 2900 : 2200);
+  // ===================== EXPLAINED SOC LOG (ZERO POPUPS ON CANVAS!) =====================
+  function nowTimeStr() {
+    const d = new Date();
+    return d.toTimeString().slice(0, 8);
   }
 
-  function showDebrief(victory) {
-    const st = state.server?.stats || {};
-    document.getElementById("debriefRank").textContent = st.rank || "A";
-    document.getElementById("debriefTitle").textContent = victory
-      ? "🏆 CAMPANHA CONCLUÍDA — PERÍMETRO DOMINADO!"
-      : "⚠ SERVIDOR COMPROMETIDO (HP 0%)!";
-    document.getElementById("debriefSummary").textContent = victory
-      ? "Você enfrentou todas as 7 famílias (Ransomware, InfoStealer, Worm, C2, Fileless LotL, Entropy Padding e BOSS APT-Ω) com IA real!"
-      : "Os Zero-Days e ataques multi-família derrubaram o servidor. Use Upgrades, Honeypot, Auto-SOAR e [R] Retreinar IA!";
-    document.getElementById("debriefScore").textContent = String(st.score || 0);
-    document.getElementById("debriefHp").textContent = `${st.server_hp ?? 0}%`;
-    document.getElementById("debriefSigma").textContent = String(state.server?.blue_council?.sigma_rules?.length || 0);
-    document.getElementById("debriefFP").textContent = String(st.false_positives || 0);
-    document.getElementById("debriefOverlay").classList.remove("hidden");
+  function addSystemLog(title, detail, style = "gold") {
+    state.noteSeq += 1;
+    state.systemNotes.push({
+      id: `SYS-${state.noteSeq}`,
+      ts: nowTimeStr(),
+      order: Date.now() + state.noteSeq,
+      title,
+      detail,
+      style,
+    });
+    if (state.systemNotes.length > 40) state.systemNotes = state.systemNotes.slice(-40);
+    renderFeed(state.server?.events || []);
   }
 
   function checkDefeatOverlay() {
-    if (!state.debriefShownForHp0 && (state.server?.stats?.server_hp ?? 100) <= 0) {
-      state.debriefShownForHp0 = true;
+    if (!state.hpZeroLogged && (state.server?.stats?.server_hp ?? 100) <= 0) {
+      state.hpZeroLogged = true;
       stopAutoDuel();
-      showDebrief(false);
+      const st = state.server?.stats || {};
+      addSystemLog(
+        "🚨 SERVIDOR COMPROMETIDO (HP 0%)",
+        `Os ataques derrubaram o núcleo (Breaches: ${st.breaches || 0}). Dica ao vivo: religue as Torres de IA [4], use [P] +25% HP e [R] Retreinar IA para virar o jogo!`,
+        "red"
+      );
     }
   }
 
@@ -1419,15 +1417,108 @@
     document.getElementById(lblId).textContent = `${Number(pct).toFixed(1)}%`;
   }
 
+  function explainPacketWhat(pkt) {
+    const sb = pkt.sandbox_telemetry || {};
+    switch (pkt.unit_class) {
+      case "original":
+        return "Amostra original sem mutação — hash SHA-256 conhecido na blacklist do antivírus.";
+      case "legit":
+        return `Script corporativo limpo (entropia ${pkt.entropy.toFixed(2)}, 0 ações suspeitas).`;
+      case "legit_packed":
+        return `Instalador ZIP legítimo com entropia altíssima (${pkt.entropy.toFixed(2)}), mas uniforme e sem código malicioso (teste anti-falso positivo).`;
+      case "ransomware":
+        return `Ransomware simulado: criou/renomeou ${sb.files_touched || 0} arquivos (.locked_sim) em sandbox_env/mock_docs (${sb.sandbox_io_kb || 0} KB).`;
+      case "infostealer":
+        return `Spyware/InfoStealer: leu ${sb.vault_reads || 0} tokens fictícios do cofre e enviou ${sb.loopback_net_pings || 0} pacote(s) TCP com baixa entropia (${pkt.entropy.toFixed(2)}).`;
+      case "worm":
+        return `Network Worm: varreu ${sb.unique_ports_probed || 0} portas loopback (59995..59999), abriu subprocesso filho e usou AST Control-Flow Flattening.`;
+      case "c2bot":
+        return `Botnet C2: disparou ${sb.loopback_net_pings || 0} beacons codificados na porta 59999 sem gravar arquivos em disco.`;
+      case "fileless":
+        return "Fileless LotL: carregou e executou código 100% em memória RAM (types.ModuleType) sem tocar disco nem rede.";
+      case "boss":
+        return `BOSS APT-Ω Kill Chain: combinou RAM Fileless + ${sb.vault_reads || 0} leituras no cofre + ${sb.unique_ports_probed || 0} portas + ${sb.files_touched || 0} arquivos no disco!`;
+      default:
+        return pkt.padding_detected
+          ? `Polimórfico com Entropy Padding: camuflou entropia global (${pkt.entropy.toFixed(2)}), mas janela 256B expôs pico ${pkt.max_window_entropy.toFixed(2)}!`
+          : `Polimórfico XOR/Zlib/Base85: gerou SHA-256 inédito (efeito avalanche) e entropia ${pkt.entropy.toFixed(2)}.`;
+    }
+  }
+
+  function explainPacketVerdict(pkt) {
+    if (pkt.outcome === "AV_BLOCKED") {
+      return "🛡 Barrado na Muralha SHA-256: o hash bateu exatamente com a assinatura conhecida.";
+    }
+    if (pkt.outcome === "LEGIT_PASSED") {
+      return `✅ Liberado sem Falso Positivo (risco ${pkt.ai_risk_pct.toFixed(1)}%): os 5 modelos confirmaram tráfego seguro.`;
+    }
+    if (pkt.outcome === "FALSE_POSITIVE") {
+      return `⚠ Falso Positivo (${pkt.ai_risk_pct.toFixed(1)}%): pacote legítimo foi barrado por excesso de sensibilidade.`;
+    }
+    if (pkt.outcome === "BREACH") {
+      return `🚨 INVASÃO (-${pkt.damage_hp || 20} HP): furou o AV SHA-256 e evadiu as torres ativas (risco ${pkt.ai_risk_pct.toFixed(1)}%).`;
+    }
+    if (pkt.triggered_by === "HONEYPOT_DECOY") {
+      return "🍯 Capturado no Cyber Honeypot: a ameaça caiu na isca holográfica e foi quarentenada!";
+    }
+    if (pkt.sigma_rule_hit) {
+      return `📜 Contido pela regra ${pkt.sigma_rule_hit} (Auto-SOAR): o Blue AI aplicou a regra que ele mesmo aprendeu!`;
+    }
+    if (pkt.triggered_by === "ZERODAY_SENTINEL") {
+      return `👁️ Zero-Day caçado pelo IsolationForest (risco ${pkt.ai_risk_pct.toFixed(1)}%): anomalia inédita isolada em quarentena!`;
+    }
+    return `🔵 Contido por ${pkt.triggered_by} (risco ${pkt.ai_risk_pct.toFixed(1)}%): furou o AV estático, mas os 5 modelos de IA travaram o ataque!`;
+  }
+
   function renderFeed(events) {
     const feed = document.getElementById("eventFeed");
-    document.getElementById("feedCounter").textContent = `${events.length} eventos`;
-    if (!events.length) {
-      feed.innerHTML = `<div class="empty-note">Aguardando tráfego... Clique em <strong>LANÇAR ONDA 1</strong> ou teste <strong>W2 Zero-Day</strong>!</div>`;
+    const filter = state.logFilter || "all";
+
+    const items = [];
+    if (filter === "all" || filter === "packets") {
+      events.forEach((pkt, idx) => items.push({ kind: "pkt", order: idx * 2 + 1, pkt }));
+    }
+    if (filter === "all" || filter === "system") {
+      state.systemNotes.forEach((n, idx) => items.push({ kind: "sys", order: events.length * 2 + idx + 100, note: n }));
+    }
+
+    // Ordena cronologicamente (mais recentes no topo, intercalando notas do sistema no topo quando geradas)
+    const combined = [];
+    if (filter === "system") {
+      for (const n of [...state.systemNotes].reverse()) combined.push({ kind: "sys", note: n });
+    } else if (filter === "packets") {
+      for (const pkt of [...events].reverse()) combined.push({ kind: "pkt", pkt });
+    } else {
+      // Exibe notas recentes do sistema + todos os pacotes em ordem reversa de chegada
+      const recentSys = [...state.systemNotes].reverse().slice(0, 8);
+      for (const n of recentSys) combined.push({ kind: "sys", note: n });
+      for (const pkt of [...events].reverse()) combined.push({ kind: "pkt", pkt });
+    }
+
+    document.getElementById("feedCounter").textContent = `${events.length} pacotes • ${state.systemNotes.length} notas`;
+    if (!combined.length) {
+      feed.innerHTML = `<div class="empty-note">Aguardando tráfego... Clique em <strong>LANÇAR ONDA 1</strong> e acompanhe aqui a explicação didática de cada evento!</div>`;
       return;
     }
+
     feed.innerHTML = "";
-    for (const pkt of [...events].reverse()) {
+    for (const entry of combined) {
+      if (entry.kind === "sys") {
+        const n = entry.note;
+        const div = document.createElement("div");
+        div.className = `feed-item sys-note sys-${n.style || "gold"}`;
+        div.innerHTML = `
+          <div class="feed-top">
+            <span>${escapeHtml(n.title)}</span>
+            <span class="muted-small">${escapeHtml(n.ts)}</span>
+          </div>
+          <div class="feed-explain">${escapeHtml(n.detail)}</div>
+        `;
+        feed.appendChild(div);
+        continue;
+      }
+
+      const pkt = entry.pkt;
       const div = document.createElement("div");
       const cls =
         pkt.outcome === "BREACH" || pkt.outcome === "FALSE_POSITIVE" ? "breach"
@@ -1437,15 +1528,17 @@
         : pkt.outcome === "LEGIT_PASSED" ? "legit" : "";
       div.className = `feed-item ${cls} ${state.selectedPacket?.id === pkt.id ? "selected" : ""}`;
       div.dataset.pktId = pkt.id;
-      const zdTag = pkt.auto_soar_event ? " 🤖SOAR" : (pkt.is_zeroday_catch ? " 👁️0-DAY" : "");
+      const zdTag = pkt.auto_soar_event ? " • 🤖 Auto-SOAR" : (pkt.is_zeroday_catch ? " • 👁️ Zero-Day" : "");
       div.innerHTML = `
         <div class="feed-top">
-          <span>${unitIcon(pkt.unit_class)} ${escapeHtml(pkt.id)} • ${escapeHtml(pkt.family_short || pkt.label)}${zdTag}</span>
-          <span>${pkt.ai_risk_pct.toFixed(0)}%</span>
+          <span>${unitIcon(pkt.unit_class)} ${escapeHtml(pkt.id)} — ${escapeHtml(pkt.family_short || pkt.label)}${zdTag}</span>
+          <span>Risco ${pkt.ai_risk_pct.toFixed(0)}%</span>
         </div>
+        <div class="feed-explain"><strong>O que é:</strong> ${escapeHtml(explainPacketWhat(pkt))}</div>
+        <div class="feed-verdict">${escapeHtml(explainPacketVerdict(pkt))}</div>
         <div class="feed-sub">
-          <span>${escapeHtml(pkt.outcome)} (${escapeHtml(pkt.triggered_by)})</span>
-          <span>H=${pkt.entropy.toFixed(2)} • ${pkt.ai_latency_ms ?? 0}ms</span>
+          <span>${escapeHtml(pkt.label)}</span>
+          <span>H=${pkt.entropy.toFixed(2)} • ${pkt.ai_latency_ms ?? 0}ms • ${escapeHtml(pkt.timestamp)}</span>
         </div>
       `;
       div.addEventListener("click", () => selectPacket(pkt));
@@ -1478,14 +1571,28 @@
     state.busy = true;
     try {
       const data = await apiPost("/api/campaign-wave", { wave: waveNum });
-      applyServerState(data.state);
       const w = data.wave || {};
-      showBanner(`MODO CAMPANHA • ONDA ${waveNum}/5`, w.title || `ONDA ${waveNum}`, w.subtitle || "", waveNum === 5 ? "boss" : "cyan");
+      addSystemLog(
+        `🌊 ${w.title || `ONDA ${waveNum}/5`}`,
+        w.subtitle || "Execução real em sandbox e inferência dos 5 modelos.",
+        waveNum === 5 ? "boss" : "cyan"
+      );
+      applyServerState(data.state);
       (data.packets || []).forEach((p, idx) => enqueuePacketVisual(p, idx * 650));
       state.completedWaves.add(waveNum);
       updateWaveUI(waveNum < 5 ? waveNum + 1 : 5);
       if (waveNum === 5) {
-        setTimeout(() => { if ((state.server?.stats?.server_hp ?? 0) > 0) showDebrief(true); }, (data.packets?.length || 4) * 680 + 3800);
+        setTimeout(() => {
+          const st = state.server?.stats || {};
+          const sigs = state.server?.blue_council?.sigma_rules?.length || 0;
+          if ((st.server_hp ?? 0) > 0) {
+            addSystemLog(
+              `🏆 CAMPANHA CONCLUÍDA — RANK ${st.rank || "S+"} (HP ${st.server_hp}%)`,
+              `Resumo para a banca: Score ${st.score || 0}, ${sigs} regras Sigma criadas automaticamente pelo Auto-SOAR e ${st.false_positives || 0} falsos positivos nas 5 ondas + BOSS APT-Ω!`,
+              "green"
+            );
+          }
+        }, (data.packets?.length || 4) * 680 + 2600);
       }
     } finally {
       state.busy = false;
@@ -1526,64 +1633,85 @@
 
   async function toggleTower(towerName) {
     const data = await apiPost("/api/toggle-tower", { tower: towerName });
-    applyServerState(data.state);
-    Sound.towerToggle(Boolean(data.enabled));
     const t = getMapNodes().towers[towerName];
     if (t) {
+      addSystemLog(
+        `🛡️ TORRE ${t.name}: ${data.enabled ? "LIGADA" : "DESLIGADA"}`,
+        data.enabled
+          ? `A camada ${t.name} voltou a proteger o perímetro.`
+          : `A camada ${t.name} foi desligada para demonstrar o comportamento da defesa sem ela.`,
+        data.enabled ? "cyan" : "red"
+      );
       addShockwave(t.x, t.y, data.enabled ? t.color : "#f43f5e", 55);
       addFloater(t.x, t.y - 26, `${t.short}: ${data.enabled ? "ONLINE" : "OFFLINE"}`, data.enabled ? "#6ee7b7" : "#fda4af");
     }
+    applyServerState(data.state);
+    Sound.towerToggle(Boolean(data.enabled));
   }
 
   async function upgradeTower(towerName) {
     const data = await apiPost("/api/upgrade-tower", { tower: towerName });
-    applyServerState(data.state);
     if (data.ok) {
       Sound.upgrade();
       const t = getMapNodes().towers[towerName];
       if (t) {
+        addSystemLog(
+          `⬆ EVOLUÇÃO: ${t.name} → LVL ${data.new_level}`,
+          "Sensibilidade e cobertura defensiva desta torre foram ampliadas ao vivo.",
+          "gold"
+        );
         addShockwave(t.x, t.y, "#fde047", 72);
         burstParticles(t.x, t.y, "#fde047", 24, 150);
         addFloater(t.x, t.y - 30, `⬆ ${t.short} LVL ${data.new_level}!`, "#fde047");
       }
     }
+    applyServerState(data.state);
   }
 
   async function triggerAbility(ability) {
     const data = await apiPost("/api/ability", { ability });
-    applyServerState(data.state);
-    if (!data.ok) return;
+    if (!data.ok) { applyServerState(data.state); return; }
     Sound.ability();
     const nodes = getMapNodes();
     if (ability === "honeypot") {
+      addSystemLog("🍯 CYBER HONEYPOT IMPLANTADO", data.message || "Isca holográfica ativa para capturar InfoStealer, Worm e C2.", "gold");
       addShockwave(nodes.honeypot.x, nodes.honeypot.y, "#facc15", 85);
       addFloater(nodes.honeypot.x, nodes.honeypot.y - 30, "🍯 HONEYPOT ONLINE!", "#fde047");
     } else if (ability === "emp") {
       empPulse = 1.0;
+      addSystemLog("⚡ PULSO EMP NEURAL ATIVADO", data.message || "Desacelera ameaças e reforça sensibilidade dos 5 modelos.", "cyan");
       addFloater(nodes.towers.ml_council.x, nodes.towers.ml_council.y - 45, "⚡ EMP PULSE ATIVO!", "#67e8f9");
     } else if (ability === "patch") {
+      addSystemLog("🔧 PATCH DE INTEGRIDADE APLICADO", data.message || "Servidor alvo restaurado (+25% HP).", "green");
       burstParticles(nodes.server.x, nodes.server.y, "#10b981", 30, 140);
       addShockwave(nodes.server.x, nodes.server.y, "#10b981", 70);
       addFloater(nodes.server.x, nodes.server.y - 40, "🔧 +25% HP REPARADO!", "#6ee7b7");
     }
+    applyServerState(data.state);
   }
 
   async function toggleAutoSoar() {
     const data = await apiPost("/api/toggle-autosoar");
-    applyServerState(data.state);
-    Sound.towerToggle(Boolean(data.auto_soar_enabled));
-    showBanner(
-      "ORQUESTRADOR AUTÔNOMO BLUE AI",
-      data.auto_soar_enabled ? "🤖 AUTO-SOAR ATIVADO" : "🤖 AUTO-SOAR PAUSADO (MODO MANUAL)",
+    addSystemLog(
+      data.auto_soar_enabled ? "🤖 AUTO-SOAR LIGADO (DEFESA AUTÔNOMA)" : "🤖 AUTO-SOAR DESLIGADO (MODO MANUAL)",
       data.auto_soar_enabled
-        ? "Blue AI cria Regras Sigma e retreina os 5 modelos automaticamente diante de Zero-Days!"
-        : "Modo manual: observe Zero-Days desafiarem a v1.0 e pressione [R] quando quiser retreinar!",
+        ? "Ao detectar um Zero-Day, o Blue AI cria Regras Sigma e retreina os 5 modelos automaticamente."
+        : "Modo manual: ideal para mostrar um Zero-Day passando pela v1.0 antes de você clicar em [R] Retreinar!",
       data.auto_soar_enabled ? "gold" : "cyan"
     );
+    applyServerState(data.state);
+    Sound.towerToggle(Boolean(data.auto_soar_enabled));
   }
 
   async function toggleAllAI() {
     const data = await apiPost("/api/toggle-ai");
+    addSystemLog(
+      data.ai_shield_enabled ? "🛡 ESCUDO DE IA ATIVADO" : "⚠ ESCUDO DE IA DESATIVADO",
+      data.ai_shield_enabled
+        ? "Todas as torres inteligentes voltaram a operar junto com a Muralha SHA-256."
+        : "Somente o Antivírus legado SHA-256 está ativo — ataques polimórficos e Zero-Days atingirão o Servidor!",
+      data.ai_shield_enabled ? "green" : "red"
+    );
     applyServerState(data.state);
     Sound.towerToggle(Boolean(data.ai_shield_enabled));
   }
@@ -1593,16 +1721,15 @@
     state.busy = true;
     try {
       const data = await apiPost("/api/retrain-ai");
-      applyServerState(data.state);
       retrainPulse = 1.0;
       Sound.retrain();
       const after = data.retrain?.after || {};
-      showBanner(
-        "ACTIVE LEARNING • RETREINO ADVERSARIAL",
-        `CONSELHO BLUE AI → ${after.version || "v1.1"}`,
-        `5 modelos retreinados em ${after.train_ms || 0} ms com +${data.retrain?.samples_incorporated || 0} amostras reais!`,
+      addSystemLog(
+        `🧬 RETREINO ACTIVE LEARNING → BLUE AI ${after.version || "v1.1"}`,
+        `Todos os 5 modelos (RF, ExtraTrees, GB, MLP Neural e IsoForest) foram retreinados em ${after.train_ms || 0} ms com +${data.retrain?.samples_incorporated || 0} amostras reais!`,
         "gold"
       );
+      applyServerState(data.state);
     } finally {
       state.busy = false;
     }
@@ -1612,13 +1739,17 @@
     stopAutoDuel();
     units.length = 0; beams.length = 0; particles.length = 0; shockwaves.length = 0; floaters.length = 0; trappedOrbs.length = 0;
     state.completedWaves.clear();
-    state.debriefShownForHp0 = false;
+    state.hpZeroLogged = false;
     state.lockedUnitId = null;
-    document.getElementById("debriefOverlay").classList.add("hidden");
+    state.systemNotes = [];
     const sv = await apiPost("/api/reset");
+    addSystemLog(
+      "↺ ARENA REINICIADA (HP 100% • BLUE AI v1.0)",
+      "Contadores, HP e conhecimento Zero-Day zerados — pronto para começar uma nova apresentação limpa!",
+      "cyan"
+    );
     applyServerState(sv);
     updateWaveUI(1);
-    showBanner("ARENA RESETADA", "HP 100% • BLUE AI v1.0", "Conhecimento Zero-Day e contadores reiniciados para nova demonstração!");
   }
 
   function startAutoDuel() {
@@ -1653,7 +1784,7 @@
 
   function switchBrainTab(tab) {
     state.brainTab = tab;
-    document.querySelectorAll(".subtab").forEach((b) => b.classList.toggle("active", b.dataset.brain === tab));
+    document.querySelectorAll("[data-brain]").forEach((b) => b.classList.toggle("active", b.dataset.brain === tab));
     document.getElementById("brainBlueSection").classList.toggle("hidden", tab === "red" || tab === "sigma");
     document.getElementById("brainRedSection").classList.toggle("hidden", tab === "blue" || tab === "sigma");
     document.getElementById("brainSigmaSection").classList.toggle("hidden", tab !== "sigma");
@@ -1718,10 +1849,15 @@
     document.getElementById("btnOpenDiff").addEventListener("click", openDiffModal);
     document.getElementById("btnCloseDiff").addEventListener("click", closeDiffModal);
     document.getElementById("diffModal").addEventListener("click", (ev) => { if (ev.target.id === "diffModal") closeDiffModal(); });
-    document.getElementById("btnDebriefContinue").addEventListener("click", () => document.getElementById("debriefOverlay").classList.add("hidden"));
-    document.getElementById("btnDebriefRestart").addEventListener("click", resetArena);
 
-    document.querySelectorAll(".subtab").forEach((b) => b.addEventListener("click", () => switchBrainTab(b.dataset.brain)));
+    document.querySelectorAll("[data-brain]").forEach((b) => b.addEventListener("click", () => switchBrainTab(b.dataset.brain)));
+    document.querySelectorAll("[data-logfilter]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.logFilter = b.dataset.logfilter;
+        document.querySelectorAll("[data-logfilter]").forEach((el) => el.classList.toggle("active", el === b));
+        renderFeed(state.server?.events || []);
+      })
+    );
 
     document.querySelectorAll("[data-theory-action]").forEach((b) =>
       b.addEventListener("click", () => {
@@ -1760,7 +1896,6 @@
         closeDiffModal();
         document.getElementById("theoryDrawer").classList.add("hidden");
         document.getElementById("btnTheory").classList.remove("active");
-        document.getElementById("debriefOverlay").classList.add("hidden");
       }
     });
   }
