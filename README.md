@@ -257,18 +257,18 @@ python3 visual_analytics.py
 ```
 *(Plota gráficos de barras no terminal comparando Entropia de Shannon, Taxa de Detecção e Importância das Features XAI, além de gerar e abrir `dashboard_soc.png` em alta resolução com Curva ROC + Matriz de Confusão, Distribuição de Entropia e Latência por Onda AST. Use `--no-open` ou `--auto` em ambientes sem interface gráfica.)*
 
-### Passo 8 — Arena Cyber Tower Defense Web em `localhost` (Red AI vs. Blue AI 4-Modelos)
+### Passo 8 — Arena Cyber Tower Defense v3 em `localhost` (Red AI Multi-Família vs. Blue AI 5-Modelos + Auto-SOAR)
 ```bash
 python3 web_arena.py
 ```
-*(Inicia servidor HTTP nativo em `http://127.0.0.1:8080` com fallback automático para `8081`, 100% offline em `web_ui/`, sem Node.js/npm. Integra dois motores reais de IA: **Red AI** com Multi-Armed Bandit `Thompson Sampling` + Algoritmo Genético + ataque adversarial de **Entropy Padding** + **BOSS Hidra Co-Evolutiva**, contra o **Conselho Blue AI de 4 Modelos** (`RandomForest` + `GradientBoosting` + `MLPClassifier` Rede Neural + `IsolationForest`) sobre 10 features reais incluindo **Mapa de Entropia em 12 Janelas Deslizantes (256B)**, badges **MITRE ATT&CK** e **Retreino Adversarial Online `[R]`**. Possui 3 modos jogáveis — **Campanha 5 Ondas + BOSS**, **Auto-Duelo Co-Evolutivo IA vs. IA** e **Sandbox Livre** —, **4 Torres clicáveis no Canvas** (`[Q]` SHA-256, `[W]` Entropia/AST, `[E]` Conselho ML, `[D]` Zero-Day Sentinel), **HP do Servidor**, **Score/Combo/Rank**, **Modal Diff `[C]`**, **Guia Teórico `[T]`**, **Câmera Lenta `[6]`**, **Tela Cheia `[F]`** e **Áudio Web Audio `[M]`**. Pressione `Ctrl+C` no terminal para encerrar.)*
+*(Inicia servidor HTTP nativo em `http://127.0.0.1:8080` com fallback para `8081`, 100% offline em `web_ui/`, zero Node.js/npm. Integra **Red AI v3** com Q-Learning Contextual + Thompson Sampling + Algoritmo Genético sobre **7 Famílias Comportamentais benignas** (`Ransomware`, `InfoStealer`, `Network Worm`, `C2 Botnet`, `Fileless LotL em RAM`, `Polimórfico Clássico` e `BOSS APT-Ω Kill Chain`) × **5 Motores de Evasão reais** (incluindo **AST Control-Flow Flattening** e **Adversarial Entropy Padding**) contra **Blue AI v3** — Conselho de **5 Modelos** (`RandomForest` + `ExtraTrees` + `GradientBoosting` + `MLPClassifier` Rede Neural + `IsolationForest`) + Atribuição Multi-Classe + **Auto-SOAR** que sintetiza **Regras Comportamentais Sigma** e retreina os 5 modelos ao vivo diante de Zero-Days! Inclui economia (`Credits $`), **Upgrades de Torre (`LVL 1→3`)**, habilidades ativas (`[H] Cyber Honeypot`, `[X] EMP Pulse`, `[P] Patch +25% HP`, `[R] Active Learning Retrain`, `[A] Auto-SOAR`), **Radar DNA Comportamental 6-Eixos**, **Mapa de Entropia 12 Janelas**, **Ticker de Raciocínio das IAs**, **Diff Código Real `[C]`**, **Guia Teórico `[T]`**, **Tela Cheia `[F]`** e **Áudio Web Audio `[M]`**. Pressione `Ctrl+C` no terminal para encerrar.)*
 
-### Passo 9 — Benchmark Terminal IA Adversarial (Red MAB + Blue 4-Modelos)
+### Passo 9 — Benchmark Terminal IA Adversarial v3 (7 Famílias Red + 5 Modelos Blue)
 ```bash
 python3 01-red-team-polymorphic/adversarial_red_ai.py --auto
 python3 02-blue-team-realtime-ids/blue_ensemble_ai.py --auto
 ```
-*(Ou diretamente pela opção `[9]` do `apresentar.py` para projetar a síntese das 7 estratégias evolutivas e o benchmark de acurácia/AUC dos 4 modelos heterogêneos em ~0.5 s.)*
+*(Ou diretamente pela opção `[9]` do `apresentar.py` para projetar as 7 famílias multi-comportamentais e o benchmark dos 5 modelos heterogêneos.)*
 
 > 💡 **Dica de Apresentação:** Cada script possui pausas interativas (`[Pressione ENTER para continuar...]`) para explicar os resultados no projetor. Para rodar sem pausas durante ensaios rápidos, adicione a flag `--auto` em qualquer comando.
 

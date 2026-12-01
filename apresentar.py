@@ -74,15 +74,15 @@ MENU_SCRIPTS: dict[str, tuple[str, Path, bool]] = {
         True,
     ),
     "8": (
-        "Arena Cyber Tower Defense Web (Red AI vs. Blue AI 4-Modelos)",
+        "Arena Cyber Tower Defense v3 (7 Famílias Red RL vs. Blue 5-Modelos + Auto-SOAR)",
         ROOT_DIR / "web_arena.py",
         True,
     ),
 }
 
 AI_BENCHMARK_SCRIPTS: list[tuple[str, Path]] = [
-    ("Red Team IA Evolutiva (Thompson Sampling + Genético)", ROOT_DIR / "01-red-team-polymorphic" / "adversarial_red_ai.py"),
-    ("Blue Team Conselho 4 Modelos (RF + GB + MLP + IsoForest)", ROOT_DIR / "02-blue-team-realtime-ids" / "blue_ensemble_ai.py"),
+    ("Red Team IA v3 Multi-Família (7 Ameaças × 5 Evasões • RL+MAB+CFG-Flat)", ROOT_DIR / "01-red-team-polymorphic" / "adversarial_red_ai.py"),
+    ("Blue Team IA v3 (Conselho 5 Modelos + Zero-Day + Auto-SOAR Sigma)", ROOT_DIR / "02-blue-team-realtime-ids" / "blue_ensemble_ai.py"),
 ]
 
 TEMP_ARTIFACTS: list[tuple[str, Path]] = [

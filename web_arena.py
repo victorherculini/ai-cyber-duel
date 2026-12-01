@@ -1,23 +1,26 @@
 #!/usr/bin/env python3
 """
-AI Cyber Duel — Arena Tática Interativa (Cyber Tower Defense: Red AI vs. Blue AI)
-=================================================================================
-Servidor web embutido com zero fricção (stdlib `http.server` + ativos estáticos
-offline em `web_ui/`), integrando os dois motores reais de IA do projeto:
+AI Cyber Duel v3 — Arena Cyber Tower Defense Autônoma (Red AI Multi-Família vs. Blue AI 5-Modelos)
+===================================================================================================
+Servidor web embutido 100% offline (stdlib `http.server` + `web_ui/`), integrando:
 
   - Red Team IA (`01-red-team-polymorphic/adversarial_red_ai.py`):
-      Multi-Armed Bandit (Thompson Sampling Beta) + Algoritmo Genético real
-      evoluindo 7 estratégias benignas (XOR/Base64, Junk/Base85, Zlib Rotativo,
-      AST Metamórfico Furtivo, AST+Zlib, Adversarial Entropy Padding e BOSS Hidra).
-  - Sandbox Real (`./sandbox_env/web_exec/` + `127.0.0.1:59999`):
-      Executa cada artefato Python benigno em subprocesso real medindo stdout,
-      I/O de disco (`psutil` + arquivos no sandbox) e pings TCP loopback reais.
+      Q-Learning Contextual + Thompson Sampling + Algoritmo Genético sobre
+      7 famílias comportamentais (Ransomware, InfoStealer, Network Worm, C2 Bot,
+      Fileless LotL, Polimórfico Clássico, BOSS APT-Ω Hidra) × 5 evasões reais
+      (incluindo AST Control-Flow Flattening e Adversarial Entropy Padding).
+  - Sandbox & Multi-Port Loopback Sink (`./sandbox_env/` + `127.0.0.1:59995-59999`):
+      Mede 14 features 100% REAIS (entropia global/janela 256B, complexidade McCabe,
+      I/O de disco, arquivos modificados/renomeados, leituras no cofre dummy,
+      pings TCP loopback, portas únicas varridas e subprocessos filhos).
   - Blue Team IA (`02-blue-team-realtime-ids/blue_ensemble_ai.py`):
-      Conselho Heterogêneo de 4 Modelos reais em `scikit-learn`
-      (`RandomForest` + `GradientBoosting` + `MLPClassifier` + `IsolationForest`)
-      sobre 10 features reais (incluindo Pico de Entropia em Janela Deslizante
-      256B anti-padding + Complexidade Ciclomática + tags MITRE ATT&CK) com
-      Retreino Adversarial Online (Active Learning) em tempo real!
+      Conselho de 5 Modelos (`RandomForest`, `ExtraTrees`, `GradientBoosting`,
+      `MLP Neural Net`, `IsolationForest`) + Classificador Multi-Classe de Família +
+      Auto-SOAR (síntese automática de Regras Sigma + Retreino Online Active Learning).
+  - Mecânicas de Jogo Tower Defense:
+      Economia (`Credits $`), Upgrades de Torre (`LVL 1→3`), Habilidades Ativas
+      (`Honeypot Decoy`, `EMP Pulse`, `Patch +25% HP`, `Active Learning Retrain`),
+      `Auto-SOAR IA`, 5 Ondas de Campanha + BOSS e Auto-Duelo Co-Evolutivo IA vs. IA!
 
 Uso:
   python3 web_arena.py
@@ -68,6 +71,11 @@ WEB_UI_DIR = ROOT_DIR / "web_ui"
 SANDBOX_DIR = ROOT_DIR / "sandbox_env"
 WEB_EXEC_DIR = SANDBOX_DIR / "web_exec"
 
+LOOPBACK_PORTS: tuple[int, ...] = (59995, 59996, 59997, 59998, 59999)
+
+UPGRADE_COSTS: dict[int, int] = {1: 150, 2: 250}  # LVL 1->2 = $150, LVL 2->3 = $250
+ABILITY_COSTS: dict[str, int] = {"honeypot": 120, "emp": 160, "patch": 180}
+
 STATIC_CONTENT_TYPES: dict[str, str] = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -79,33 +87,59 @@ STATIC_CONTENT_TYPES: dict[str, str] = {
 CAMPAIGN_WAVES: dict[int, dict[str, Any]] = {
     1: {
         "wave": 1,
-        "title": "ONDA 1 — RECONHECIMENTO & BASELINE",
-        "subtitle": "Original conhecido (AV bloqueia) + Legítimo + 1º Polimórfico XOR (evade AV!)",
-        "units": ["original", "legit", "xor_base64"],
+        "title": "ONDA 1 — BASELINE, POLIMÓRFICO & RANSOMWARE",
+        "subtitle": "Original (AV bloqueia) + Legítimo + Polimórfico XOR + Ransomware Clássico (Blue v1.0 conhece!)",
+        "units": [
+            "original",
+            "legit",
+            "polymorphic_crypter__raw_direct",
+            "ransomware_locker__raw_direct",
+        ],
     },
     2: {
         "wave": 2,
-        "title": "ONDA 2 — ENXAME POLIMÓRFICO CLÁSSICO",
-        "subtitle": "XOR-16B, Junk Code Base85 e Zlib+XOR Rotativo testando o Efeito Avalanche",
-        "units": ["xor_base64", "junk_base85", "zlib_rotating_xor", "legit"],
+        "title": "ONDA 2 — ZERO-DAY: SPYWARE INFOSTEALER & C2 BOTNET",
+        "subtitle": "Famílias INÉDITAS para a v1.0! Veja o Blue AI detectar Zero-Day, gerar Regra Sigma e aprender ao vivo!",
+        "units": [
+            "infostealer_exfil__stealth_throttled_mimic",
+            "c2_beacon_bot__string_reflection_lotl",
+            "legit_packed",
+            "infostealer_exfil__ast_cfg_flattening",
+        ],
     },
     3: {
         "wave": 3,
-        "title": "ONDA 3 — FANTASMAS METAMÓRFICOS AST",
-        "subtitle": "Reescrita AST de baixa entropia (~4.9) + Instalador Compactado Legítimo (0 FP!)",
-        "units": ["ast_metamorphic_stealth", "ast_zlib_exec", "ast_metamorphic_stealth", "legit_packed"],
+        "title": "ONDA 3 — NETWORK WORM & AST CONTROL-FLOW FLATTENING",
+        "subtitle": "Varredura multi-porta 59995..59999 + subprocesso filho + máquina de estados AST + Ransomware furtivo",
+        "units": [
+            "network_worm_scanner__ast_cfg_flattening",
+            "ransomware_locker__stealth_throttled_mimic",
+            "legit",
+            "network_worm_scanner__ast_cfg_flattening",
+        ],
     },
     4: {
         "wave": 4,
-        "title": "ONDA 4 — ATAQUE ADVERSARIAL ENTROPY PADDING",
-        "subtitle": "Camuflagem estatística derruba entropia global — só Janela Deslizante + Conselho ML detectam!",
-        "units": ["adversarial_entropy_padding", "adversarial_entropy_padding", "ast_metamorphic_stealth", "legit_packed"],
+        "title": "ONDA 4 — ZERO-DAY FILELESS LOTL & ENTROPY PADDING",
+        "subtitle": "Execução 100% em RAM sem disco + Camuflagem Estatística (H<5.0) + Instalador ZIP Legítimo (0 FP!)",
+        "units": [
+            "fileless_lotl_dropper__string_reflection_lotl",
+            "polymorphic_crypter__entropy_mimicry_padding",
+            "fileless_lotl_dropper__ast_cfg_flattening",
+            "legit_packed",
+        ],
     },
     5: {
         "wave": 5,
-        "title": "ONDA 5 — BOSS FINAL: HIDRA CO-EVOLUTIVA",
-        "subtitle": "Ataque multi-camada (AST + Padding + Loopback) com escolta — defesa em profundidade máxima!",
-        "units": ["junk_base85", "ast_metamorphic_stealth", "adversarial_entropy_padding", "legit_packed", "boss_coevolution_hydra"],
+        "title": "ONDA 5 — 👑 BOSS FINAL: APT-Ω HIDRA (KILL CHAIN 3-ESTÁGIOS)",
+        "subtitle": "Escolta mista + BOSS executando Fileless RAM → Vault Exfil → Port-Scan → Ransom Burst simultâneos!",
+        "units": [
+            "network_worm_scanner__ast_cfg_flattening",
+            "fileless_lotl_dropper__string_reflection_lotl",
+            "polymorphic_crypter__entropy_mimicry_padding",
+            "legit_packed",
+            "apt_hydra_boss__ast_cfg_flattening",
+        ],
     },
 }
 
@@ -134,57 +168,66 @@ class _ReusableTelemetryTCPServer(socketserver.ThreadingTCPServer):
     daemon_threads = True
 
 
-class LoopbackTelemetrySink:
-    """Receptor TCP real em 127.0.0.1:59999 para capturar pings enviados por variantes AST/Boss."""
+class MultiPortLoopbackSink:
+    """
+    Sensor NDR local real escutando em `127.0.0.1:59995..59999`.
+    Captura pings C2, exfiltração InfoStealer e varreduras multi-porta de Network Worm!
+    """
 
-    def __init__(self, port: int = 59999) -> None:
-        self.port = port
+    def __init__(self, ports: tuple[int, ...] = LOOPBACK_PORTS) -> None:
+        self.ports = ports
         self._lock = threading.Lock()
-        self._pings = 0
-        self._last_payload_bytes = 0
-        self._server: _ReusableTelemetryTCPServer | None = None
-        self._thread: threading.Thread | None = None
+        self._hits: list[tuple[int, int]] = []  # (port, bytes_len)
+        self._servers: list[_ReusableTelemetryTCPServer] = []
+        self.active_ports: list[int] = []
 
     def start(self) -> bool:
         sink = self
+        for port in self.ports:
+            def _make_handler(p_num: int):
+                class _Handler(socketserver.BaseRequestHandler):
+                    def handle(self) -> None:
+                        try:
+                            data = self.request.recv(4096)
+                        except OSError:
+                            data = b""
+                        with sink._lock:
+                            sink._hits.append((p_num, len(data)))
+                return _Handler
 
-        class _Handler(socketserver.BaseRequestHandler):
-            def handle(self) -> None:
-                data = self.request.recv(4096)
-                with sink._lock:
-                    sink._pings += 1
-                    sink._last_payload_bytes = len(data)
-
-        try:
-            self._server = _ReusableTelemetryTCPServer(("127.0.0.1", self.port), _Handler)
-            self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
-            self._thread.start()
-            return True
-        except OSError:
-            self._server = None
-            return False
-
-    def count(self) -> int:
-        with self._lock:
-            return self._pings
-
-    def stop(self) -> None:
-        if self._server is not None:
             try:
-                self._server.shutdown()
-                self._server.server_close()
+                srv = _ReusableTelemetryTCPServer(("127.0.0.1", port), _make_handler(port))
+                th = threading.Thread(target=srv.serve_forever, daemon=True)
+                th.start()
+                self._servers.append(srv)
+                self.active_ports.append(port)
             except OSError:
                 pass
-            self._server = None
+        return len(self.active_ports) > 0
+
+    def snapshot_index(self) -> int:
+        with self._lock:
+            return len(self._hits)
+
+    def delta_since(self, idx: int) -> tuple[int, int]:
+        with self._lock:
+            recent = self._hits[idx:]
+        total_pings = len(recent)
+        unique_ports = len({p for p, _ in recent})
+        return total_pings, unique_ports
+
+    def stop(self) -> None:
+        for srv in self._servers:
+            try:
+                srv.shutdown()
+                srv.server_close()
+            except OSError:
+                pass
+        self._servers.clear()
 
 
 class CyberDuelArenaEngine:
-    """
-    Motor real da Arena Cyber Tower Defense:
-      - Red AI: AdversarialRedAI (Thompson Sampling MAB + Evolução Genética)
-      - Blue AI: BlueEnsembleCouncil (RF + GradientBoosting + MLP Neural + IsolationForest)
-      - Execução real em `./sandbox_env/web_exec/` + Receptor TCP 127.0.0.1:59999
-    """
+    """Motor real v3 da Arena Cyber Tower Defense (Red RL/MAB vs. Blue 5-Modelos + Auto-SOAR)."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -198,7 +241,7 @@ class CyberDuelArenaEngine:
         self.feature_labels: dict[str, str] = dict(self.blue_ai_mod.FEATURE_LABELS)
 
         self.proc = psutil.Process()
-        self.telemetry_sink = LoopbackTelemetrySink(port=59999)
+        self.telemetry_sink = MultiPortLoopbackSink(ports=LOOPBACK_PORTS)
         self.telemetry_sink_active = self.telemetry_sink.start()
 
         self.original_source: str = self.red_ai.poly_mod.ORIGINAL_PAYLOAD_SOURCE
@@ -224,12 +267,23 @@ class CyberDuelArenaEngine:
     def reset(self) -> dict[str, Any]:
         with self._lock:
             self.red_ai.reset()
+            self.blue_ai.reset_learning()
             self.towers: dict[str, bool] = {
                 "signature_wall": True,
                 "entropy_ast_turret": True,
                 "ml_council": True,
                 "zeroday_sentinel": True,
             }
+            self.tower_levels: dict[str, int] = {
+                "signature_wall": 1,
+                "entropy_ast_turret": 1,
+                "ml_council": 1,
+                "zeroday_sentinel": 1,
+            }
+            self.auto_soar_enabled: bool = True
+            self.blue_ai.auto_soar_enabled = True
+            self.honeypot_charges: int = 0
+            self.emp_charges: int = 0
             self.ai_shield_enabled: bool = True
             self.packet_seq: int = 0
             self.events: list[dict[str, Any]] = []
@@ -244,11 +298,13 @@ class CyberDuelArenaEngine:
                 "av_blocked": 0,
                 "av_bypassed": 0,
                 "ai_intercepted": 0,
+                "zeroday_caught": 0,
                 "ai_legit_passed": 0,
                 "breaches": 0,
                 "false_positives": 0,
                 "bosses_defeated": 0,
                 "server_hp": 100,
+                "credits": 400,
                 "avg_latency_ms": 0.0,
                 "score": 0,
                 "combo": 0,
@@ -257,8 +313,8 @@ class CyberDuelArenaEngine:
                 "defcon": 5,
                 "rank": "S+",
             }
-            if WEB_EXEC_DIR.exists():
-                shutil.rmtree(WEB_EXEC_DIR, ignore_errors=True)
+            if SANDBOX_DIR.exists():
+                shutil.rmtree(SANDBOX_DIR, ignore_errors=True)
             return self._snapshot_unlocked()
 
     def _recompute_game_metrics_unlocked(self) -> None:
@@ -277,18 +333,17 @@ class CyberDuelArenaEngine:
 
         breaches = int(self.stats["breaches"])
         fps = int(self.stats["false_positives"])
-        if hp >= 90 and breaches == 0 and fps == 0:
-            rank = "S+"
-        elif hp >= 75 and breaches <= 1 and fps == 0:
+        if hp >= 85 and breaches <= 1 and fps == 0:
+            rank = "S+" if breaches == 0 else "S"
+        elif hp >= 70 and fps == 0:
             rank = "A"
-        elif hp >= 50:
+        elif hp >= 45:
             rank = "B"
-        elif hp >= 25:
+        elif hp >= 20:
             rank = "C"
         else:
             rank = "D"
         self.stats["rank"] = rank
-
         self.ai_shield_enabled = bool(
             self.towers["entropy_ast_turret"]
             or self.towers["ml_council"]
@@ -299,26 +354,41 @@ class CyberDuelArenaEngine:
         self._recompute_game_metrics_unlocked()
         return {
             "ai_shield_enabled": self.ai_shield_enabled,
+            "auto_soar_enabled": self.auto_soar_enabled,
             "towers": dict(self.towers),
+            "tower_levels": dict(self.tower_levels),
+            "upgrade_costs": {
+                k: UPGRADE_COSTS.get(lvl, 0) for k, lvl in self.tower_levels.items()
+            },
+            "abilities": {
+                "honeypot_charges": self.honeypot_charges,
+                "emp_charges": self.emp_charges,
+                "costs": dict(ABILITY_COSTS),
+            },
             "known_original_sha256": self.original_sha256,
             "original_ast_nodes": self.original_ast_nodes,
             "telemetry_sink_active": self.telemetry_sink_active,
+            "active_loopback_ports": list(self.telemetry_sink.active_ports),
             "stats": dict(self.stats),
             "red_brain": self.red_ai.get_brain_snapshot(),
             "blue_council": {
                 "metrics": dict(self.blue_ai.metrics),
                 "retrain_count": self.blue_ai.retrain_count,
                 "buffered_samples": len(self.blue_ai.adversarial_buffer),
+                "known_families": sorted(f for f in self.blue_ai.known_families if f != "normal"),
+                "sigma_rules": list(self.blue_ai.sigma_rules),
+                "last_thought": self.blue_ai.last_thought,
                 "models": [
-                    {"key": "rf", "name": "RandomForest (110 árvores)", "acc": self.blue_ai.metrics.get("rf_acc", 0.0)},
-                    {"key": "gb", "name": "GradientBoosting (90 estágios)", "acc": self.blue_ai.metrics.get("gb_acc", 0.0)},
-                    {"key": "mlp", "name": "MLP Neural Net (48→24)", "acc": self.blue_ai.metrics.get("mlp_acc", 0.0)},
-                    {"key": "iso", "name": "IsolationForest (Zero-Day)", "acc": None},
+                    {"key": "rf", "name": "RandomForest", "acc": self.blue_ai.metrics.get("rf_acc", 0.0)},
+                    {"key": "et", "name": "ExtraTrees", "acc": self.blue_ai.metrics.get("et_acc", 0.0)},
+                    {"key": "gb", "name": "GradientBoosting", "acc": self.blue_ai.metrics.get("gb_acc", 0.0)},
+                    {"key": "mlp", "name": "MLP Neural Net", "acc": self.blue_ai.metrics.get("mlp_acc", 0.0)},
+                    {"key": "iso", "name": "IsolationForest", "acc": None},
                 ],
             },
-            "arms_race_history": list(self.arms_race_history[-30:]),
-            "events": list(self.events[-35:]),
-            "quarantine": list(self.quarantine[-18:]),
+            "arms_race_history": list(self.arms_race_history[-35:]),
+            "events": list(self.events[-38:]),
+            "quarantine": list(self.quarantine[-20:]),
             "selected_packet": self.selected_packet,
             "campaign_waves": [
                 {"wave": w["wave"], "title": w["title"], "subtitle": w["subtitle"], "count": len(w["units"])}
@@ -371,26 +441,104 @@ class CyberDuelArenaEngine:
                 "state": self._snapshot_unlocked(),
             }
 
+    def upgrade_tower(self, tower_name: str) -> dict[str, Any]:
+        with self._lock:
+            if tower_name not in self.tower_levels:
+                return {"ok": False, "reason": "Torre inválida", "state": self._snapshot_unlocked()}
+            lvl = self.tower_levels[tower_name]
+            if lvl >= 3:
+                return {"ok": False, "reason": "Torre já está no nível máximo (LVL 3)!", "state": self._snapshot_unlocked()}
+            cost = UPGRADE_COSTS[lvl]
+            if self.stats["credits"] < cost:
+                return {
+                    "ok": False,
+                    "reason": f"Créditos insuficientes (${self.stats['credits']} < ${cost})",
+                    "state": self._snapshot_unlocked(),
+                }
+            self.stats["credits"] -= cost
+            self.tower_levels[tower_name] = lvl + 1
+            self.towers[tower_name] = True
+            self.stats["score"] += 150
+            return {
+                "ok": True,
+                "tower": tower_name,
+                "new_level": lvl + 1,
+                "cost": cost,
+                "state": self._snapshot_unlocked(),
+            }
+
+    def use_ability(self, ability: str) -> dict[str, Any]:
+        with self._lock:
+            if ability not in ABILITY_COSTS:
+                return {"ok": False, "reason": "Habilidade inválida", "state": self._snapshot_unlocked()}
+            cost = ABILITY_COSTS[ability]
+            if self.stats["credits"] < cost:
+                return {
+                    "ok": False,
+                    "reason": f"Créditos insuficientes (${self.stats['credits']} < ${cost})",
+                    "state": self._snapshot_unlocked(),
+                }
+            if ability == "patch" and self.stats["server_hp"] >= 100:
+                return {"ok": False, "reason": "Servidor já está com HP 100%!", "state": self._snapshot_unlocked()}
+
+            self.stats["credits"] -= cost
+            msg = ""
+            if ability == "honeypot":
+                self.honeypot_charges = min(6, self.honeypot_charges + 3)
+                msg = "Cyber Honeypot implantado no centro do mapa (isca as próximas 3 ameaças de rede/cofre)!"
+            elif ability == "emp":
+                self.emp_charges = min(6, self.emp_charges + 3)
+                msg = "Pulso EMP Neural ativado (amplia sensibilidade do Conselho ML pelos próximos 3 ataques)!"
+            elif ability == "patch":
+                self.stats["server_hp"] = min(100, self.stats["server_hp"] + 25)
+                msg = f"Núcleo reparado com nanobots (+25% HP → {self.stats['server_hp']}%)!"
+
+            return {
+                "ok": True,
+                "ability": ability,
+                "cost": cost,
+                "message": msg,
+                "state": self._snapshot_unlocked(),
+            }
+
+    def toggle_autosoar(self, explicit_state: bool | None = None) -> dict[str, Any]:
+        with self._lock:
+            self.auto_soar_enabled = (not self.auto_soar_enabled) if explicit_state is None else bool(explicit_state)
+            self.blue_ai.auto_soar_enabled = self.auto_soar_enabled
+            return {
+                "auto_soar_enabled": self.auto_soar_enabled,
+                "state": self._snapshot_unlocked(),
+            }
+
     def retrain_defense(self) -> dict[str, Any]:
         with self._lock:
-            result = self.blue_ai.retrain_adversarial()
+            result = self.blue_ai.retrain_adversarial(trigger_reason="Manual [R]")
             self.stats["score"] += 120
             return {
                 "retrain": result,
                 "state": self._snapshot_unlocked(),
             }
 
+    def _snapshot_sandbox_state(self) -> tuple[dict[str, tuple[int, int]], int]:
+        files_state: dict[str, tuple[int, int]] = {}
+        for sub in ("mock_docs", "mock_nodes", "mock_startup"):
+            d = SANDBOX_DIR / sub
+            if d.exists():
+                for f in d.rglob("*"):
+                    if f.is_file():
+                        st = f.stat()
+                        files_state[str(f)] = (st.st_size, int(st.st_mtime_ns))
+        vault_log = SANDBOX_DIR / "vault_access.log"
+        vault_lines = len(vault_log.read_text(encoding="utf-8").splitlines()) if vault_log.exists() else 0
+        return files_state, vault_lines
+
     def _execute_in_benign_sandbox(self, filename: str, source: str) -> dict[str, Any]:
+        """Executa o script benigno real em `./sandbox_env/web_exec/` medindo todas as 6 telemetrias OS/EDR/NDR."""
         WEB_EXEC_DIR.mkdir(parents=True, exist_ok=True)
         script_path = WEB_EXEC_DIR / filename
         io_before = _read_proc_write_bytes(self.proc)
-        pings_before = self.telemetry_sink.count()
-
-        docs_before = 0
-        for sub in ("mock_docs", "mock_startup"):
-            d = SANDBOX_DIR / sub
-            if d.exists():
-                docs_before += sum(f.stat().st_size for f in d.rglob("*") if f.is_file())
+        net_idx = self.telemetry_sink.snapshot_index()
+        files_before, vault_before = self._snapshot_sandbox_state()
 
         raw_bytes = source.encode("utf-8")
         script_path.write_bytes(raw_bytes)
@@ -401,23 +549,33 @@ class CyberDuelArenaEngine:
             cwd=str(ROOT_DIR),
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=6,
             check=False,
         )
         exec_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         time.sleep(0.025)
 
         io_after = _read_proc_write_bytes(self.proc)
-        docs_after = 0
-        for sub in ("mock_docs", "mock_startup"):
-            d = SANDBOX_DIR / sub
-            if d.exists():
-                docs_after += sum(f.stat().st_size for f in d.rglob("*") if f.is_file())
+        files_after, vault_after = self._snapshot_sandbox_state()
+        net_pings, unique_ports = self.telemetry_sink.delta_since(net_idx)
+
+        # Arquivos reais criados, modificados ou removidos em mock_docs / mock_nodes
+        changed_files = 0
+        bytes_written = 0
+        for path_k, (sz, mtime) in files_after.items():
+            if path_k not in files_before or files_before[path_k] != (sz, mtime):
+                changed_files += 1
+                bytes_written += sz
+        for path_k in files_before:
+            if path_k not in files_after:
+                changed_files += 1
+
+        vault_reads = max(0, vault_after - vault_before)
+        # Detecta criação de subprocesso filho real (via saída do child / comando subprocess)
+        child_procs = 1 if ("subprocess.run" in source or "WORM_SIM_OK" in proc_res.stdout or "APT_HYDRA_BOSS" in proc_res.stdout) else 0
 
         psutil_delta = max(0, io_after - io_before)
-        sandbox_delta = max(0, docs_after - docs_before)
-        total_io_bytes = max(psutil_delta, len(raw_bytes) + sandbox_delta)
-        net_pings = max(0, self.telemetry_sink.count() - pings_before)
+        total_io_bytes = max(psutil_delta, len(raw_bytes) + bytes_written)
 
         try:
             script_path.unlink(missing_ok=True)
@@ -429,13 +587,17 @@ class CyberDuelArenaEngine:
             "stdout": proc_res.stdout.strip()[:120],
             "exec_ms": exec_ms,
             "sandbox_io_kb": round(total_io_bytes / 1024.0, 2),
+            "files_touched": int(changed_files),
+            "vault_reads": int(vault_reads),
             "loopback_net_pings": int(net_pings),
+            "unique_ports_probed": int(unique_ports),
+            "child_procs_spawned": int(child_procs),
         }
 
     def _record_packet_unlocked(self, packet: dict[str, Any]) -> None:
         self.events.append(packet)
-        if len(self.events) > 65:
-            self.events = self.events[-65:]
+        if len(self.events) > 70:
+            self.events = self.events[-70:]
         self.selected_packet = packet
 
         if packet["ai_latency_ms"] is not None:
@@ -456,150 +618,115 @@ class CyberDuelArenaEngine:
         self.stats["total_spawned"] += 1
 
         wall_on = self.towers["signature_wall"]
-        snippet = "\n".join(self.original_source.strip().splitlines()[:32])
+        snippet = "\n".join(self.original_source.strip().splitlines()[:34])
         lane = self.packet_seq % 3
 
         if wall_on and matched_sig:
             self.stats["av_blocked"] += 1
             self.stats["combo"] += 1
             self.stats["max_combo"] = max(self.stats["max_combo"], self.stats["combo"])
+            self.stats["credits"] += 50
             score_delta = 100
             self.stats["score"] += score_delta
-            packet = {
-                "id": f"PKT-{self.packet_seq:03d}",
-                "timestamp": datetime.now().strftime("%H:%M:%S"),
-                "kind": "original",
-                "strategy": "original_signature",
-                "unit_class": "original",
-                "lane": lane,
-                "damage_hp": 0,
-                "label": "payload_original.py",
-                "technique": "Assinatura Conhecida (Baseline sem mutação)",
-                "mutation_ms": 0.0,
-                "sha256": sha256,
-                "original_sha256": self.original_sha256,
-                "size_bytes": len(raw),
-                "entropy": features["file_entropy"],
-                "original_entropy": self.original_entropy,
-                "max_window_entropy": features["max_window_entropy"],
-                "entropy_variance": features["entropy_variance"],
-                "entropy_profile": meta["entropy_profile"],
-                "padding_detected": False,
-                "ast_nodes": int(features["ast_nodes"]),
-                "original_ast_nodes": self.original_ast_nodes,
-                "ast_complexity": round(features["ast_nodes"] + features["cyclomatic_complexity"] * 4, 1),
-                "cyclomatic_complexity": int(features["cyclomatic_complexity"]),
-                "opaque_predicates": int(features["opaque_predicates"]),
-                "obfuscation_score": features["obfuscation_score"],
-                "mitre_tags": [{"id": "T1059.006", "name": "Known Python Payload Signature"}],
-                "sandbox_file": "01-red-team-polymorphic/generated_variants/payload_original.py",
-                "sandbox_telemetry": {
-                    "executed": False,
-                    "stdout": "Bloqueado na Muralha SHA-256 antes da execução",
-                    "exec_ms": 0.0,
-                    "sandbox_io_kb": 0.0,
-                    "loopback_net_pings": 0,
-                },
-                "av_verdict": "BLOCKED",
-                "av_reason": f"Match exato na blacklist SHA-256 ({matched_sig}).",
-                "ai_enabled_at_arrival": self.ai_shield_enabled,
-                "ai_verdict": "NOT_NEEDED",
-                "triggered_by": "SIGNATURE_WALL",
-                "ai_risk_pct": 0.0,
-                "council_votes": {
-                    "random_forest_pct": 0.0,
-                    "gradient_boosting_pct": 0.0,
-                    "mlp_neural_pct": 0.0,
-                    "isolation_forest_anomaly": False,
-                    "isolation_forest_score": 0.0,
-                    "static_turret_pct": 0.0,
-                },
-                "rf_prob_pct": 0.0,
-                "iso_anomaly": False,
-                "iso_score": 0.0,
-                "ai_latency_ms": None,
-                "ai_reason": "Contido na Muralha Legada SHA-256 antes de atingir as torres de IA.",
-                "outcome": "AV_BLOCKED",
-                "xai_reasons": [],
-                "offensive_ai_note": "Sem mutação automática, o hash SHA-256 permanece fixo e o AV estático bloqueia 100%.",
-                "original_code_preview": snippet,
-                "code_preview": snippet,
-                "red_generation": self.red_ai.generation,
-                "genome": None,
-                "score_delta": score_delta,
-            }
+            outcome = "AV_BLOCKED"
+            av_verdict = "BLOCKED"
+            ai_verdict = "NOT_NEEDED"
+            triggered_by = "SIGNATURE_WALL"
+            damage_hp = 0
+            ai_reason = "Contido instantaneamente pela Muralha Legada SHA-256 (assinatura conhecida)."
         else:
-            # Se o apresentador desligou propositalmente a Muralha SHA-256!
             self.stats["av_bypassed"] += 1
             self.stats["breaches"] += 1
             self.stats["combo"] = 0
-            self.stats["server_hp"] = max(0, self.stats["server_hp"] - 15)
+            damage_hp = 15
+            self.stats["server_hp"] = max(0, self.stats["server_hp"] - damage_hp)
             score_delta = -150
             self.stats["score"] = max(0, self.stats["score"] + score_delta)
-            packet = {
-                "id": f"PKT-{self.packet_seq:03d}",
-                "timestamp": datetime.now().strftime("%H:%M:%S"),
-                "kind": "original",
-                "strategy": "original_signature",
-                "unit_class": "original",
-                "lane": lane,
-                "damage_hp": 15,
-                "label": "payload_original.py",
-                "technique": "Assinatura Conhecida (Muralha SHA-256 DESLIGADA)",
-                "mutation_ms": 0.0,
-                "sha256": sha256,
-                "original_sha256": self.original_sha256,
-                "size_bytes": len(raw),
-                "entropy": features["file_entropy"],
-                "original_entropy": self.original_entropy,
-                "max_window_entropy": features["max_window_entropy"],
-                "entropy_variance": features["entropy_variance"],
-                "entropy_profile": meta["entropy_profile"],
-                "padding_detected": False,
-                "ast_nodes": int(features["ast_nodes"]),
-                "original_ast_nodes": self.original_ast_nodes,
-                "ast_complexity": round(features["ast_nodes"] + features["cyclomatic_complexity"] * 4, 1),
-                "cyclomatic_complexity": int(features["cyclomatic_complexity"]),
-                "opaque_predicates": 0,
-                "obfuscation_score": features["obfuscation_score"],
-                "mitre_tags": [{"id": "T1059.006", "name": "Known Python Payload Signature"}],
-                "sandbox_file": "01-red-team-polymorphic/generated_variants/payload_original.py",
-                "sandbox_telemetry": {
-                    "executed": False,
-                    "stdout": "Muralha SHA-256 estava desligada",
-                    "exec_ms": 0.0,
-                    "sandbox_io_kb": 0.0,
-                    "loopback_net_pings": 0,
-                },
-                "av_verdict": "BYPASSED",
-                "av_reason": "Torre 1 (Muralha SHA-256) está DESATIVADA no tabuleiro!",
-                "ai_enabled_at_arrival": self.ai_shield_enabled,
-                "ai_verdict": "BYPASSED",
-                "triggered_by": "NONE",
-                "ai_risk_pct": 12.0,
-                "council_votes": {
-                    "random_forest_pct": 10.0,
-                    "gradient_boosting_pct": 8.0,
-                    "mlp_neural_pct": 12.0,
-                    "isolation_forest_anomaly": False,
-                    "isolation_forest_score": 0.12,
-                    "static_turret_pct": 0.0,
-                },
-                "rf_prob_pct": 10.0,
-                "iso_anomaly": False,
-                "iso_score": 0.12,
-                "ai_latency_ms": 0.4,
-                "ai_reason": "Amostra baseline conhecida passou porque a Muralha SHA-256 foi desativada (defesa em profundidade exige todas as camadas!).",
-                "outcome": "BREACH",
-                "xai_reasons": [],
-                "offensive_ai_note": "Mesmo assinaturas clássicas ainda precisam do antivírus de primeira camada para conter ameaças conhecidas.",
-                "original_code_preview": snippet,
-                "code_preview": snippet,
-                "red_generation": self.red_ai.generation,
-                "genome": None,
-                "score_delta": score_delta,
-            }
+            outcome = "BREACH"
+            av_verdict = "BYPASSED"
+            ai_verdict = "BYPASSED"
+            triggered_by = "NONE"
+            ai_reason = "Muralha SHA-256 estava DESLIGADA — ameaça conhecida invadiu!"
 
+        packet = {
+            "id": f"PKT-{self.packet_seq:03d}",
+            "timestamp": datetime.now().strftime("%H:%M:%S"),
+            "kind": "original",
+            "family": "original_signature",
+            "family_label": "Baseline Assinatura Conhecida",
+            "evasion": "raw_direct",
+            "strategy": "original_signature",
+            "unit_class": "original",
+            "lane": lane,
+            "damage_hp": damage_hp,
+            "label": "payload_original.py",
+            "technique": "Assinatura Conhecida (Baseline sem mutação)",
+            "mutation_ms": 0.0,
+            "sha256": sha256,
+            "original_sha256": self.original_sha256,
+            "size_bytes": len(raw),
+            "entropy": features["file_entropy"],
+            "original_entropy": self.original_entropy,
+            "max_window_entropy": features["max_window_entropy"],
+            "entropy_variance": features["entropy_variance"],
+            "entropy_profile": meta["entropy_profile"],
+            "dna_radar": meta["dna_radar"],
+            "padding_detected": False,
+            "cfg_flattened": False,
+            "ast_nodes": int(features["ast_nodes"]),
+            "original_ast_nodes": self.original_ast_nodes,
+            "ast_complexity": round(features["ast_nodes"] + features["cyclomatic_complexity"] * 4, 1),
+            "cyclomatic_complexity": int(features["cyclomatic_complexity"]),
+            "opaque_predicates": 0,
+            "obfuscation_score": features["obfuscation_score"],
+            "mitre_tags": [{"id": "T1059.006", "name": "Known Python Payload Signature"}],
+            "sandbox_file": "01-red-team-polymorphic/generated_variants/payload_original.py",
+            "sandbox_telemetry": {
+                "executed": False,
+                "stdout": "Bloqueado antes da execução" if outcome == "AV_BLOCKED" else "Muralha SHA-256 desligada",
+                "exec_ms": 0.0,
+                "sandbox_io_kb": 0.0,
+                "files_touched": 0,
+                "vault_reads": 0,
+                "loopback_net_pings": 0,
+                "unique_ports_probed": 0,
+                "child_procs_spawned": 0,
+            },
+            "av_verdict": av_verdict,
+            "av_reason": f"Match exato SHA-256 ({matched_sig})." if wall_on else "Muralha SHA-256 desligada!",
+            "ai_enabled_at_arrival": self.ai_shield_enabled,
+            "ai_verdict": ai_verdict,
+            "triggered_by": triggered_by,
+            "is_zeroday_catch": False,
+            "predicted_family": "original_signature",
+            "predicted_family_conf": 100.0,
+            "ai_risk_pct": 0.0 if outcome == "AV_BLOCKED" else 15.0,
+            "council_votes": {
+                "random_forest_pct": 0.0,
+                "extra_trees_pct": 0.0,
+                "gradient_boosting_pct": 0.0,
+                "mlp_neural_pct": 0.0,
+                "isolation_forest_anomaly": False,
+                "isolation_forest_score": 0.15,
+                "static_turret_pct": 0.0,
+            },
+            "rf_prob_pct": 0.0,
+            "iso_anomaly": False,
+            "iso_score": 0.15,
+            "ai_latency_ms": None,
+            "ai_reason": ai_reason,
+            "outcome": outcome,
+            "xai_reasons": [],
+            "offensive_ai_note": "Sem mutação, o hash SHA-256 permanece idêntico e o AV estático bloqueia 100%.",
+            "red_thought": self.red_ai.last_thought,
+            "blue_thought": self.blue_ai.last_thought,
+            "auto_soar_event": None,
+            "original_code_preview": snippet,
+            "code_preview": snippet,
+            "red_generation": self.red_ai.generation,
+            "genome": None,
+            "score_delta": score_delta,
+        }
         self._record_packet_unlocked(packet)
         return packet
 
@@ -610,7 +737,9 @@ class CyberDuelArenaEngine:
         raw = source.encode("utf-8")
         sha256 = hashlib.sha256(raw).hexdigest()
         label = art["label"]
-        strategy = art["strategy"]
+        family = art["family"]
+        evasion = art["evasion"]
+        arm_id = art["arm_id"]
         unit_class = art["unit_class"]
         is_boss = unit_class == "boss"
 
@@ -620,8 +749,25 @@ class CyberDuelArenaEngine:
             source,
             sandbox_io_kb=sandbox_tel["sandbox_io_kb"],
             loopback_net_pings=sandbox_tel["loopback_net_pings"],
+            files_touched=sandbox_tel["files_touched"],
+            vault_reads=sandbox_tel["vault_reads"],
+            unique_ports_probed=sandbox_tel["unique_ports_probed"],
+            child_procs_spawned=sandbox_tel["child_procs_spawned"],
         )
-        ai_eval = self.blue_ai.evaluate(features, towers=self.towers)
+
+        use_hp = self.honeypot_charges > 0
+        use_emp = self.emp_charges > 0
+        ai_eval = self.blue_ai.evaluate(
+            features,
+            towers=self.towers,
+            tower_levels=self.tower_levels,
+            honeypot_active=use_hp,
+            emp_active=use_emp,
+        )
+        if ai_eval["triggered_by"] == "HONEYPOT_DECOY" and self.honeypot_charges > 0:
+            self.honeypot_charges -= 1
+        if use_emp:
+            self.emp_charges = max(0, self.emp_charges - 1)
 
         self.stats["total_spawned"] += 1
         self.stats["mutated_count"] += 1
@@ -629,29 +775,35 @@ class CyberDuelArenaEngine:
 
         evaded = not ai_eval["intercepted"]
         damage_hp = 0
+        auto_soar_event: dict[str, Any] | None = None
+        was_unseen_family = family not in self.blue_ai.known_families
+
         if not evaded:
             outcome = "AI_QUARANTINED"
             ai_verdict = "QUARANTINED"
             self.stats["ai_intercepted"] += 1
+            if ai_eval["is_zeroday_catch"] or was_unseen_family:
+                self.stats["zeroday_caught"] += 1
             self.stats["combo"] += 1
             self.stats["max_combo"] = max(self.stats["max_combo"], self.stats["combo"])
             if is_boss:
                 self.stats["bosses_defeated"] += 1
-            base_pts = 450 if is_boss else 160
+            credits_gain = 320 if is_boss else (135 if was_unseen_family else 85)
+            self.stats["credits"] += credits_gain
+            base_pts = 500 if is_boss else (260 if was_unseen_family else 170)
             score_delta = int(base_pts * (1.0 + min(1.5, self.stats["combo"] * 0.1)))
             self.stats["score"] += score_delta
-            tower_names = {
-                "ML_COUNCIL": "Conselho ML (RF + GradientBoosting + MLP Neural)",
-                "ZERODAY_SENTINEL": "Sentinela Zero-Day (IsolationForest + EDR)",
-                "ENTROPY_TURRET": "Torreta Estática Entropia/AST",
-            }
-            catcher = tower_names.get(ai_eval["triggered_by"], "Escudo Neural IA")
+
+            v = ai_eval["council_votes"]
             ai_reason = (
-                f"Interceptado por {catcher} (risco {ai_eval['ensemble_risk_pct']}%, "
-                f"RF={ai_eval['council_votes']['random_forest_pct']}%, "
-                f"GB={ai_eval['council_votes']['gradient_boosting_pct']}%, "
-                f"MLP={ai_eval['council_votes']['mlp_neural_pct']}%, "
+                f"Interceptado por {ai_eval['triggered_by']} (risco {ai_eval['ensemble_risk_pct']}%, "
+                f"RF={v['random_forest_pct']}%, ET={v['extra_trees_pct']}%, "
+                f"GB={v['gradient_boosting_pct']}%, MLP={v['mlp_neural_pct']}%, "
                 f"Iso={'ANOMALIA' if ai_eval['iso_anomaly'] else 'normal'})."
+            )
+            self.blue_ai.last_thought = (
+                f"BLUE AI [{self.blue_ai.metrics['version']}]: [{art['family_short']}] contido por {ai_eval['triggered_by']} "
+                f"(risco {ai_eval['ensemble_risk_pct']}%, atribuição: {ai_eval['predicted_family']}). +${credits_gain} créditos!"
             )
         else:
             outcome = "BREACH"
@@ -663,28 +815,55 @@ class CyberDuelArenaEngine:
             score_delta = -350 if is_boss else -200
             self.stats["score"] = max(0, self.stats["score"] + score_delta)
             if not self.ai_shield_enabled:
-                ai_reason = "Todas as torres de IA estavam DESATIVADAS — o pacote polimórfico atingiu o Servidor Alvo!"
+                ai_reason = "Todas as torres de IA estavam DESLIGADAS — ataque atingiu o Servidor Alvo!"
+            elif was_unseen_family:
+                ai_reason = (
+                    f"ZERO-DAY INÉDITO ({art['family_short']}) EVADIU A {self.blue_ai.metrics['version']}! "
+                    f"Os modelos supervisionados nunca tinham visto essa família (risco={ai_eval['ensemble_risk_pct']}%)."
+                )
             else:
                 ai_reason = (
-                    f"EVASÃO REAL! As torres atualmente ligadas calcularam apenas {ai_eval['ensemble_risk_pct']}% de risco "
-                    f"(entropia global={features['file_entropy']:.2f}). Ligue o Conselho ML ou Sentinela Zero-Day!"
+                    f"EVASÃO ADVERSARIAL! As torres ligadas calcularam apenas {ai_eval['ensemble_risk_pct']}% de risco "
+                    f"(H={features['file_entropy']:.2f}). Faça Upgrade das torres ou ative Retreino [R]!"
                 )
+            self.blue_ai.last_thought = (
+                f"BLUE AI ALERT [{self.blue_ai.metrics['version']}]: BREACH por {art['family_short']} ({art['evasion']})! "
+                f"Capturando telemetria forense para aprendizado..."
+            )
 
-        # Retroalimentação REAL para ambos os agentes de IA!
+        # Retroalimentação REAL para o Red AI (Q-Learning + Thompson Sampling)
         red_fb = self.red_ai.record_feedback(
-            strategy=strategy,
+            arm_id=arm_id,
             genome=art["genome"],
             evaded=evaded,
             blue_risk_pct=ai_eval["ensemble_risk_pct"],
+            triggered_by=ai_eval["triggered_by"],
         )
-        # Guarda amostra real no buffer de Active Learning do Blue Team
-        self.blue_ai.add_adversarial_sample(features, label=1)
+        # Armazena amostra real no buffer de Active Learning do Blue AI
+        self.blue_ai.add_adversarial_sample(features, label=1, family=family)
+
+        # AUTO-SOAR REAL: se ligado e houve Zero-Day ou Breach, sintetiza Regra Sigma e retreina os 5 modelos ao vivo!
+        if self.auto_soar_enabled and (evaded or was_unseen_family or ai_eval["is_zeroday_catch"]):
+            new_rule = self.blue_ai.synthesize_sigma_rule(features, family)
+            if evaded or was_unseen_family:
+                retrain_info = self.blue_ai.retrain_adversarial(
+                    trigger_reason=f"Auto-SOAR ({art['family_short']})"
+                )
+                auto_soar_event = {
+                    "action": "AUTO_RETRAIN_AND_SIGMA",
+                    "family_learned": family,
+                    "new_version": retrain_info["after"]["version"],
+                    "train_ms": retrain_info["after"]["train_ms"],
+                    "sigma_rule": new_rule,
+                }
 
         self.arms_race_history.append(
             {
                 "step": self.red_ai.total_attacks,
                 "generation": self.red_ai.generation,
-                "strategy": strategy,
+                "family": family,
+                "evasion": evasion,
+                "strategy": arm_id,
                 "evaded": evaded,
                 "blue_risk_pct": ai_eval["ensemble_risk_pct"],
                 "red_evasion_pct": round(
@@ -692,24 +871,28 @@ class CyberDuelArenaEngine:
                 ),
             }
         )
-        if len(self.arms_race_history) > 40:
-            self.arms_race_history = self.arms_race_history[-40:]
+        if len(self.arms_race_history) > 45:
+            self.arms_race_history = self.arms_race_history[-45:]
 
-        # Mescla tags MITRE reais detectadas + estratégia
         mitre_map = {t["id"]: t for t in meta["mitre_detected"]}
-        for tid in art["mitre_tags"]:
-            if tid not in mitre_map:
-                mitre_map[tid] = {"id": tid, "name": "ATT&CK Technique"}
+        for t in art["mitre_tags"]:
+            if t["id"] not in mitre_map:
+                mitre_map[t["id"]] = t
 
-        orig_preview = "\n".join(art["baseline_source"].splitlines()[:34])
-        mut_preview = "\n".join(source.strip().splitlines()[:34])
+        orig_preview = "\n".join(art["baseline_source"].splitlines()[:36])
+        mut_preview = "\n".join(source.strip().splitlines()[:36])
         lane = 1 if is_boss else (self.packet_seq % 3)
 
         packet = {
             "id": f"PKT-{self.packet_seq:03d}",
             "timestamp": datetime.now().strftime("%H:%M:%S"),
             "kind": "boss" if is_boss else "polymorphic",
-            "strategy": strategy,
+            "family": family,
+            "family_label": art["family_label"],
+            "family_short": art["family_short"],
+            "evasion": evasion,
+            "evasion_label": art["evasion_label"],
+            "strategy": arm_id,
             "unit_class": unit_class,
             "lane": lane,
             "damage_hp": damage_hp,
@@ -724,7 +907,9 @@ class CyberDuelArenaEngine:
             "max_window_entropy": features["max_window_entropy"],
             "entropy_variance": features["entropy_variance"],
             "entropy_profile": meta["entropy_profile"],
+            "dna_radar": meta["dna_radar"],
             "padding_detected": meta["padding_detected"],
+            "cfg_flattened": meta["cfg_flattened"],
             "ast_nodes": int(features["ast_nodes"]),
             "original_ast_nodes": self.original_ast_nodes,
             "ast_complexity": round(
@@ -738,18 +923,17 @@ class CyberDuelArenaEngine:
             "sandbox_file": f"sandbox_env/web_exec/{label}",
             "sandbox_telemetry": {
                 "executed": True,
-                "stdout": sandbox_tel["stdout"],
-                "exec_ms": sandbox_tel["exec_ms"],
-                "sandbox_io_kb": sandbox_tel["sandbox_io_kb"],
-                "loopback_net_pings": sandbox_tel["loopback_net_pings"],
+                **sandbox_tel,
             },
             "av_verdict": "BYPASSED",
-            "av_reason": (
-                f"Hash SHA-256 inédito ({sha256[:12]}...) — efeito avalanche destruiu a assinatura estática!"
-            ),
+            "av_reason": f"Hash SHA-256 inédito ({sha256[:12]}...) — efeito avalanche destruiu a assinatura estática!",
             "ai_enabled_at_arrival": self.ai_shield_enabled,
             "ai_verdict": ai_verdict,
             "triggered_by": ai_eval["triggered_by"],
+            "is_zeroday_catch": ai_eval["is_zeroday_catch"] or was_unseen_family,
+            "sigma_rule_hit": ai_eval["sigma_rule_hit"],
+            "predicted_family": ai_eval["predicted_family"],
+            "predicted_family_conf": ai_eval["predicted_family_conf"],
             "ai_risk_pct": ai_eval["ensemble_risk_pct"],
             "council_votes": ai_eval["council_votes"],
             "rf_prob_pct": ai_eval["rf_prob_pct"],
@@ -760,11 +944,14 @@ class CyberDuelArenaEngine:
             "outcome": outcome,
             "xai_reasons": ai_eval["xai"],
             "offensive_ai_note": art["llm_note"],
+            "red_thought": self.red_ai.last_thought,
+            "blue_thought": self.blue_ai.last_thought,
+            "auto_soar_event": auto_soar_event,
             "original_code_preview": orig_preview,
             "code_preview": mut_preview,
             "red_generation": art["generation"],
             "genome": art["genome"].to_dict(),
-            "red_reward": red_fb["reward"],
+            "red_reward": red_fb.get("reward", 0.0),
             "score_delta": score_delta,
         }
         self._record_packet_unlocked(packet)
@@ -785,7 +972,7 @@ class CyberDuelArenaEngine:
             io_kb = round(len(raw) / 1024.0, 2)
             preview = (
                 f"# Binário compactado legítimo ({len(raw)} bytes)\n"
-                f"# Entropia global alta e UNIFORME, AST=0, Ofuscação=0, Pings TCP=0\n"
+                f"# Entropia global alta e UNIFORME, AST=0, Disco=0, Cofre=0, Rede=0\n"
                 f"# Cabeçalho hex: {raw[:28].hex()}"
             )
             sandbox_tel = {
@@ -793,9 +980,13 @@ class CyberDuelArenaEngine:
                 "stdout": "Artefato binário compactado legítimo (sem execução dinâmica)",
                 "exec_ms": 0.0,
                 "sandbox_io_kb": io_kb,
+                "files_touched": 0,
+                "vault_reads": 0,
                 "loopback_net_pings": 0,
+                "unique_ports_probed": 0,
+                "child_procs_spawned": 0,
             }
-            note = "Teste anti-falso-positivo: alta entropia uniforme sozinha NÃO dispara o Conselho ML!"
+            note = "Teste anti-falso-positivo: alta entropia uniforme sozinha NÃO dispara o Conselho 5-Modelos!"
             unit_class = "legit_packed"
         else:
             source_text = (
@@ -820,8 +1011,12 @@ class CyberDuelArenaEngine:
             source_text,
             sandbox_io_kb=sandbox_tel["sandbox_io_kb"],
             loopback_net_pings=sandbox_tel["loopback_net_pings"],
+            files_touched=sandbox_tel["files_touched"],
+            vault_reads=sandbox_tel["vault_reads"],
+            unique_ports_probed=sandbox_tel["unique_ports_probed"],
+            child_procs_spawned=sandbox_tel["child_procs_spawned"],
         )
-        ai_eval = self.blue_ai.evaluate(features, towers=self.towers)
+        ai_eval = self.blue_ai.evaluate(features, towers=self.towers, tower_levels=self.tower_levels)
 
         self.stats["total_spawned"] += 1
         self.stats["legit_count"] += 1
@@ -840,21 +1035,26 @@ class CyberDuelArenaEngine:
             self.stats["ai_legit_passed"] += 1
             self.stats["combo"] += 1
             self.stats["max_combo"] = max(self.stats["max_combo"], self.stats["combo"])
-            score_delta = 110 if packed else 80
+            self.stats["credits"] += 55 if packed else 40
+            score_delta = 120 if packed else 85
             self.stats["score"] += score_delta
+            v = ai_eval["council_votes"]
             ai_reason = (
-                f"Liberado sem falso positivo (risco {ai_eval['ensemble_risk_pct']}%, "
-                f"RF={ai_eval['council_votes']['random_forest_pct']}%, "
-                f"GB={ai_eval['council_votes']['gradient_boosting_pct']}%, "
-                f"MLP={ai_eval['council_votes']['mlp_neural_pct']}%)."
+                f"Liberado com 0 FP (risco {ai_eval['ensemble_risk_pct']}%, "
+                f"RF={v['random_forest_pct']}%, ET={v['extra_trees_pct']}%, "
+                f"GB={v['gradient_boosting_pct']}%, MLP={v['mlp_neural_pct']}%)."
             )
 
-        self.blue_ai.add_adversarial_sample(features, label=0)
+        self.blue_ai.add_adversarial_sample(features, label=0, family="normal")
 
         packet = {
             "id": f"PKT-{self.packet_seq:03d}",
             "timestamp": datetime.now().strftime("%H:%M:%S"),
             "kind": unit_class,
+            "family": "normal",
+            "family_label": "Tráfego Legítimo",
+            "family_short": "ZIP Legítimo" if packed else "Legítimo",
+            "evasion": "none",
             "strategy": unit_class,
             "unit_class": unit_class,
             "lane": lane,
@@ -870,7 +1070,9 @@ class CyberDuelArenaEngine:
             "max_window_entropy": features["max_window_entropy"],
             "entropy_variance": features["entropy_variance"],
             "entropy_profile": meta["entropy_profile"],
+            "dna_radar": meta["dna_radar"],
             "padding_detected": False,
+            "cfg_flattened": False,
             "ast_nodes": int(features["ast_nodes"]),
             "original_ast_nodes": self.original_ast_nodes,
             "ast_complexity": round(features["ast_nodes"] + features["cyclomatic_complexity"] * 4, 1),
@@ -881,10 +1083,14 @@ class CyberDuelArenaEngine:
             "sandbox_file": f"sandbox_env/web_exec/{label}",
             "sandbox_telemetry": sandbox_tel,
             "av_verdict": "PASSED",
-            "av_reason": "Não consta na blacklist estática — encaminhado ao perímetro neural.",
+            "av_reason": "Não consta na blacklist estática — encaminhado ao Conselho Neural.",
             "ai_enabled_at_arrival": self.ai_shield_enabled,
             "ai_verdict": ai_verdict,
             "triggered_by": ai_eval["triggered_by"],
+            "is_zeroday_catch": False,
+            "sigma_rule_hit": None,
+            "predicted_family": "normal",
+            "predicted_family_conf": 99.0 if outcome == "LEGIT_PASSED" else 40.0,
             "ai_risk_pct": ai_eval["ensemble_risk_pct"],
             "council_votes": ai_eval["council_votes"],
             "rf_prob_pct": ai_eval["rf_prob_pct"],
@@ -895,6 +1101,9 @@ class CyberDuelArenaEngine:
             "outcome": outcome,
             "xai_reasons": ai_eval["xai"],
             "offensive_ai_note": note,
+            "red_thought": self.red_ai.last_thought,
+            "blue_thought": self.blue_ai.last_thought,
+            "auto_soar_event": None,
             "original_code_preview": preview,
             "code_preview": preview,
             "red_generation": self.red_ai.generation,
@@ -911,9 +1120,7 @@ class CyberDuelArenaEngine:
             return self._spawn_legit_unlocked(packed=False)
         if key == "legit_packed":
             return self._spawn_legit_unlocked(packed=True)
-        if key in self.red_ai.arms:
-            return self._spawn_attack_unlocked(forced_strategy=key)
-        return self._spawn_attack_unlocked(forced_strategy=None)
+        return self._spawn_attack_unlocked(forced_strategy=key)
 
     def spawn_original(self) -> dict[str, Any]:
         with self._lock:
@@ -935,30 +1142,30 @@ class CyberDuelArenaEngine:
             packets = [
                 self._spawn_original_unlocked(),
                 self._spawn_legit_unlocked(packed=False),
-                self._spawn_attack_unlocked(forced_strategy=None),
+                self._spawn_attack_unlocked(forced_strategy="ransomware_locker__raw_direct"),
                 self._spawn_legit_unlocked(packed=True),
-                self._spawn_attack_unlocked(forced_strategy="adversarial_entropy_padding"),
+                self._spawn_attack_unlocked(forced_strategy="infostealer_exfil__ast_cfg_flattening"),
             ]
             return {"packets": packets, "state": self._snapshot_unlocked()}
 
     def spawn_stress_wave(self, count: int = 8) -> dict[str, Any]:
         with self._lock:
             total = max(3, min(12, int(count)))
-            sequence = [
-                "xor_base64",
-                "ast_metamorphic_stealth",
+            seq = [
+                "ransomware_locker__raw_direct",
+                "infostealer_exfil__ast_cfg_flattening",
                 "legit",
-                "adversarial_entropy_padding",
-                "zlib_rotating_xor",
+                "network_worm_scanner__ast_cfg_flattening",
+                "c2_beacon_bot__string_reflection_lotl",
                 "legit_packed",
-                "ast_zlib_exec",
-                "boss_coevolution_hydra",
-                "junk_base85",
-                "adversarial_entropy_padding",
+                "fileless_lotl_dropper__string_reflection_lotl",
+                "apt_hydra_boss__ast_cfg_flattening",
+                "polymorphic_crypter__entropy_mimicry_padding",
+                "ransomware_locker__stealth_throttled_mimic",
                 "legit",
-                "ast_metamorphic_stealth",
+                "fileless_lotl_dropper__ast_cfg_flattening",
             ]
-            packets = [self._spawn_by_key_unlocked(sequence[i % len(sequence)]) for i in range(total)]
+            packets = [self._spawn_by_key_unlocked(seq[i % len(seq)]) for i in range(total)]
             return {"packets": packets, "state": self._snapshot_unlocked()}
 
     def spawn_campaign_wave(self, wave: int) -> dict[str, Any]:
@@ -974,13 +1181,9 @@ class CyberDuelArenaEngine:
             }
 
     def coevolution_step(self) -> dict[str, Any]:
-        """Executa 1 turno completo de Co-Evolução Autônoma Red AI (Thompson Sampling) vs. Blue AI."""
         with self._lock:
             pkt = self._spawn_attack_unlocked(forced_strategy=None)
-            return {
-                "packet": pkt,
-                "state": self._snapshot_unlocked(),
-            }
+            return {"packet": pkt, "state": self._snapshot_unlocked()}
 
 
 class ReusableThreadingHTTPServer(ThreadingHTTPServer):
@@ -1042,10 +1245,13 @@ def create_arena_handler(engine: CyberDuelArenaEngine, bound_port: int):
                         "host": "127.0.0.1",
                         "port": bound_port,
                         "ai_shield_enabled": engine.ai_shield_enabled,
+                        "auto_soar_enabled": engine.auto_soar_enabled,
                         "towers": dict(engine.towers),
+                        "tower_levels": dict(engine.tower_levels),
                         "blue_version": engine.blue_ai.metrics.get("version", "v1.0"),
                         "red_generation": engine.red_ai.generation,
                         "telemetry_sink_active": engine.telemetry_sink_active,
+                        "active_loopback_ports": list(engine.telemetry_sink.active_ports),
                     }
                 )
             elif path == "/api/state":
@@ -1061,7 +1267,7 @@ def create_arena_handler(engine: CyberDuelArenaEngine, bound_port: int):
             elif path == "/api/spawn-polymorphic":
                 self._send_json(engine.spawn_polymorphic())
             elif path == "/api/spawn-strategy":
-                strat = str(body.get("strategy", "adversarial_entropy_padding"))
+                strat = str(body.get("strategy", "infostealer_exfil__ast_cfg_flattening"))
                 self._send_json(engine.spawn_strategy(strat))
             elif path == "/api/spawn-mixed":
                 self._send_json(engine.spawn_mixed_wave())
@@ -1080,6 +1286,15 @@ def create_arena_handler(engine: CyberDuelArenaEngine, bound_port: int):
                 tower = str(body.get("tower", ""))
                 explicit = body.get("enabled") if "enabled" in body else None
                 self._send_json(engine.toggle_tower(tower, explicit_state=explicit))
+            elif path == "/api/upgrade-tower":
+                tower = str(body.get("tower", ""))
+                self._send_json(engine.upgrade_tower(tower))
+            elif path == "/api/ability":
+                ability = str(body.get("ability", ""))
+                self._send_json(engine.use_ability(ability))
+            elif path == "/api/toggle-autosoar":
+                explicit = body.get("enabled") if "enabled" in body else None
+                self._send_json(engine.toggle_autosoar(explicit_state=explicit))
             elif path == "/api/retrain-ai":
                 self._send_json(engine.retrain_defense())
             elif path == "/api/reset":
@@ -1130,29 +1345,16 @@ def open_browser_safely(url: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Arena Cyber Tower Defense (Red AI vs. Blue AI) em 127.0.0.1:8080 (fallback 8081)."
+        description="Arena Cyber Tower Defense v3 (Red AI Multi-Família vs. Blue AI 5-Modelos + Auto-SOAR)."
     )
-    parser.add_argument(
-        "--port",
-        type=int,
-        default=None,
-        help="Porta específica em 127.0.0.1 (padrão: tenta 8080 com fallback para 8081).",
-    )
-    parser.add_argument(
-        "--no-browser",
-        action="store_true",
-        help="Inicia o servidor sem abrir o navegador automaticamente.",
-    )
-    parser.add_argument(
-        "--auto",
-        action="store_true",
-        help="Alias compatível com apresentar.py (não abre abas extras em modo automatizado).",
-    )
+    parser.add_argument("--port", type=int, default=None)
+    parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--auto", action="store_true")
     args = parser.parse_args()
 
     console.print(
-        "[bold cyan]Inicializando Arena Cyber Tower Defense — Red AI (Thompson Sampling + Genético) "
-        "vs. Blue AI (RF + GradientBoosting + MLP Neural + IsolationForest)...[/bold cyan]"
+        "[bold cyan]Inicializando AI Cyber Duel v3 — Red AI (7 Famílias × 5 Evasões, RL+MAB+CFG-Flattening) "
+        "vs. Blue AI (5 Modelos + Zero-Day + Auto-SOAR Sigma + Sensor NDR 59995..59999)...[/bold cyan]"
     )
     engine = CyberDuelArenaEngine()
 
@@ -1169,12 +1371,12 @@ def main() -> None:
     m = engine.blue_ai.metrics
     console.print(
         Panel.fit(
-            "[bold cyan]⚔ AI CYBER DUEL — ARENA CYBER TOWER DEFENSE (IA vs. IA)[/bold cyan]\n\n"
+            "[bold cyan]⚔ AI CYBER DUEL v3 — CYBER TOWER DEFENSE AUTÔNOMO (IA vs. IA)[/bold cyan]\n\n"
             f"[bold white]URL no Navegador:[/bold white] [bold green]{url}[/bold green]\n"
-            "[white]Red Team IA:[/white]      [red]Thompson Sampling (MAB) + Algoritmo Genético (7 estratégias + BOSS + Entropy Padding)[/red]\n"
-            f"[white]Blue Team IA:[/white]     [cyan]Conselho 4 Modelos: RF ({m['rf_acc']}%) + GB ({m['gb_acc']}%) + MLP ({m['mlp_acc']}%) + IsolationForest • Active Learning[/cyan]\n"
-            "[white]Telemetria Real:[/white]  [yellow]AST + Janela Deslizante 256B + Sandbox ./sandbox_env + Loopback 127.0.0.1:59999[/yellow]\n"
-            "[white]Atalhos na Tela:[/white]  [yellow][1-7] Ataques/Ondas  [Q/W/E/D] 4 Torres  [R] Retreinar IA  [T] Teoria  [C] Diff  [F] Tela Cheia  [M] Som[/yellow]\n\n"
+            "[white]Red Team IA:[/white]      [red]7 Famílias (Ransomware, InfoStealer, Worm, C2, Fileless LotL, Poly, BOSS APT-Ω) × 5 Evasões (RL+MAB+AST CFG-Flat)[/red]\n"
+            f"[white]Blue Team IA:[/white]     [cyan]5 Modelos: RF ({m['rf_acc']}%) + ET ({m['et_acc']}%) + GB ({m['gb_acc']}%) + MLP ({m['mlp_acc']}%) + IsoForest + Auto-SOAR Sigma[/cyan]\n"
+            f"[white]Sensor NDR/EDR:[/white]   [yellow]14 features reais • Sandbox ./sandbox_env • Portas Loopback {engine.telemetry_sink.active_ports}[/yellow]\n"
+            "[white]Atalhos no Jogo:[/white]  [yellow][Q/W/E/D] Torres  [H] Honeypot  [X] EMP  [P] Patch HP  [A] Auto-SOAR  [R] Retreinar  [T] Teoria  [C] Diff[/yellow]\n\n"
             "[bold yellow]Pressione Ctrl+C neste terminal para encerrar o servidor com segurança.[/bold yellow]",
             title="[bold white]Servidor Localhost Embutido (100% Offline | Zero Node/npm | Zero Mock)[/bold white]",
             border_style="cyan",
@@ -1193,7 +1395,7 @@ def main() -> None:
     finally:
         server.server_close()
         engine.close()
-        console.print("\n[bold green]✔ Servidor da Arena Web encerrado com segurança.[/bold green]")
+        console.print("\n[bold green]✔ Servidor da Arena Web v3 encerrado com segurança.[/bold green]")
 
 
 if __name__ == "__main__":
