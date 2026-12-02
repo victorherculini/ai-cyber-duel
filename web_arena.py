@@ -51,6 +51,55 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+
+def _ensure_venv_runtime() -> None:
+    """Se executado fora do .venv, reexecuta automaticamente usando o `.venv` local."""
+    try:
+        import psutil as _ps  # noqa: F401
+        import rich as _rc  # noqa: F401
+        import sklearn as _sk  # noqa: F401
+        return
+    except ImportError:
+        pass
+
+    root = Path(__file__).resolve().parent
+    candidates = (
+        root / ".venv" / "Scripts" / "python.exe",
+        root / ".venv" / "bin" / "python3",
+        root / ".venv" / "bin" / "python",
+    )
+    try:
+        current = Path(sys.executable).resolve()
+    except OSError:
+        current = Path(sys.executable)
+
+    for venv_py in candidates:
+        if venv_py.is_file():
+            try:
+                if venv_py.resolve() == current:
+                    continue
+            except OSError:
+                pass
+            cmd = [str(venv_py), str(Path(__file__).resolve()), *sys.argv[1:]]
+            if sys.platform != "win32":
+                os.execv(str(venv_py), cmd)
+            try:
+                sys.exit(subprocess.call(cmd))
+            except KeyboardInterrupt:
+                sys.exit(0)
+
+    print(
+        "[AI Cyber Duel] Dependências (rich/psutil/scikit-learn) não encontradas neste Python.\n"
+        "Execute com o ambiente virtual:\n"
+        "  Windows:    .\\.venv\\Scripts\\python.exe web_arena.py\n"
+        "  Linux Mint: source .venv/bin/activate && python3 web_arena.py",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+
+_ensure_venv_runtime()
+
 import psutil
 from rich import box
 from rich.console import Console

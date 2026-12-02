@@ -13,12 +13,60 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import os
 import platform
 import shutil
 import signal
 import subprocess
 import sys
 from pathlib import Path
+
+
+def _ensure_venv_runtime() -> None:
+    """Se executado fora do .venv (sem `rich`), reexecuta automaticamente usando o `.venv` local."""
+    try:
+        import rich  # noqa: F401
+        return
+    except ImportError:
+        pass
+
+    root = Path(__file__).resolve().parent
+    candidates = (
+        root / ".venv" / "Scripts" / "python.exe",
+        root / ".venv" / "bin" / "python3",
+        root / ".venv" / "bin" / "python",
+    )
+    try:
+        current = Path(sys.executable).resolve()
+    except OSError:
+        current = Path(sys.executable)
+
+    for venv_py in candidates:
+        if venv_py.is_file():
+            try:
+                if venv_py.resolve() == current:
+                    continue
+            except OSError:
+                pass
+            cmd = [str(venv_py), str(Path(__file__).resolve()), *sys.argv[1:]]
+            if sys.platform != "win32":
+                os.execv(str(venv_py), cmd)
+            try:
+                sys.exit(subprocess.call(cmd))
+            except KeyboardInterrupt:
+                sys.exit(0)
+
+    print(
+        "[AI Cyber Duel] Módulo 'rich' não encontrado neste Python.\n"
+        "Ative o ambiente virtual (.venv) ou execute:\n"
+        "  Windows:    .\\.venv\\Scripts\\python.exe apresentar.py\n"
+        "  Linux Mint: source .venv/bin/activate && python3 apresentar.py",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+
+_ensure_venv_runtime()
 
 from rich import box
 from rich.console import Console
