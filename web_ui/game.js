@@ -87,6 +87,8 @@
     logFilter: "all",
     systemNotes: [],
     noteSeq: 0,
+    inFlight: new Map(),
+    pendingTimers: [],
     selectedPacket: null,
     lockedUnitId: null,
     hpZeroLogged: false,
@@ -121,6 +123,8 @@
   let retrainPulse = 0;
   let empPulse = 0;
   let forgePulse = 0;
+  let visualHp = 100;
+  let damageTrailHp = 100;
 
   const LANES = [0.27, 0.50, 0.73];
 
@@ -238,8 +242,100 @@
     }
   }
 
+  function trackTimer(fn, delayMs) {
+    const id = setTimeout(() => {
+      state.pendingTimers = state.pendingTimers.filter((t) => t !== id);
+      fn();
+    }, delayMs);
+    state.pendingTimers.push(id);
+    return id;
+  }
+
+  function clearPendingTimers() {
+    for (const id of state.pendingTimers) clearTimeout(id);
+    state.pendingTimers = [];
+  }
+
+  function registerInFlightBatch(packets, prevServerHp, newServerHp) {
+    let remainingDrop = Math.max(0, (prevServerHp ?? 100) - (newServerHp ?? 100));
+    for (const pkt of packets) {
+      let appliedDmg = 0;
+      if (pkt.outcome === "BREACH") {
+        appliedDmg = Math.min(pkt.damage_hp || 20, remainingDrop);
+        remainingDrop = Math.max(0, remainingDrop - appliedDmg);
+      }
+      state.inFlight.set(pkt.id, {
+        damageHp: appliedDmg,
+        outcome: pkt.outcome,
+        scoreDelta: pkt.score_delta || 0,
+        isZeroDay: Boolean(pkt.is_zeroday_catch),
+      });
+    }
+  }
+
+  function getEffectiveMetrics() {
+    const st = state.server?.stats || {};
+    let pendingDamage = 0;
+    let pendingBreaches = 0;
+    let pendingAvBlocked = 0;
+    let pendingAiCaught = 0;
+    let pendingZeroDay = 0;
+    let pendingFP = 0;
+    let pendingScore = 0;
+
+    for (const info of state.inFlight.values()) {
+      pendingDamage += info.damageHp;
+      if (info.outcome === "BREACH") pendingBreaches += 1;
+      else if (info.outcome === "AV_BLOCKED") pendingAvBlocked += 1;
+      else if (info.outcome === "AI_QUARANTINED") {
+        pendingAiCaught += 1;
+        if (info.isZeroDay) pendingZeroDay += 1;
+      } else if (info.outcome === "FALSE_POSITIVE") pendingFP += 1;
+      pendingScore += info.scoreDelta;
+    }
+
+    const hp = Math.max(0, Math.min(100, (st.server_hp ?? 100) + pendingDamage));
+    const defcon = hp >= 95 ? 5 : hp >= 75 ? 4 : hp >= 50 ? 3 : hp >= 25 ? 2 : 1;
+    return {
+      hp,
+      defcon,
+      score: Math.max(0, (st.score || 0) - pendingScore),
+      avBlocked: Math.max(0, (st.av_blocked || 0) - pendingAvBlocked),
+      aiCaught: Math.max(0, (st.ai_intercepted || 0) - pendingAiCaught),
+      zeroDay: Math.max(0, (st.zeroday_caught || 0) - pendingZeroDay),
+      breaches: Math.max(0, (st.breaches || 0) - pendingBreaches),
+      fp: Math.max(0, (st.false_positives || 0) - pendingFP),
+    };
+  }
+
+  function resolveInFlight(pkt) {
+    if (!pkt) return;
+    const existed = state.inFlight.delete(pkt.id);
+    if (!existed) return;
+
+    syncEffectiveHud();
+    if (state.server) {
+      renderFeed(state.server.events || []);
+      selectPacket(pkt);
+    }
+
+    if (pkt.auto_soar_event) {
+      const ev = pkt.auto_soar_event;
+      const ruleTxt = ev.sigma_rule
+        ? `Regra criada: ${ev.sigma_rule.id} (IF ${ev.sigma_rule.expression}).`
+        : "Pesos dos 5 modelos atualizados.";
+      retrainPulse = 1.0;
+      Sound.retrain();
+      addSystemLog(
+        `🤖 AUTO-SOAR: Blue AI evoluiu para ${ev.new_version} (${ev.train_ms} ms)`,
+        `A IA defensiva aprendeu a família inédita "${pkt.family_short || pkt.family}" ao vivo! ${ruleTxt}`,
+        "gold"
+      );
+    }
+  }
+
   function enqueuePacketVisual(pkt, delayMs = 0) {
-    setTimeout(() => {
+    trackTimer(() => {
       const nodes = getMapNodes();
       const laneIdx = typeof pkt.lane === "number" ? pkt.lane % 3 : Math.floor(Math.random() * 3);
       const laneY = H * LANES[laneIdx];
@@ -305,20 +401,6 @@
           "Executa 3 ataques simultâneos no sandbox: carregamento Fileless em RAM → roubo no cofre → varredura de portas 59996..59999 + rajada Ransomware.",
           "boss"
         );
-      } else if (pkt.auto_soar_event) {
-        const ev = pkt.auto_soar_event;
-        const ruleTxt = ev.sigma_rule
-          ? `Regra criada: ${ev.sigma_rule.id} (IF ${ev.sigma_rule.expression}).`
-          : "Pesos dos 5 modelos atualizados.";
-        setTimeout(() => {
-          retrainPulse = 1.0;
-          Sound.retrain();
-          addSystemLog(
-            `🤖 AUTO-SOAR: Blue AI evoluiu para ${ev.new_version} (${ev.train_ms} ms)`,
-            `A IA defensiva aprendeu a família inédita "${pkt.family_short || pkt.family}" ao vivo! ${ruleTxt}`,
-            "gold"
-          );
-        }, 550);
       }
     }, delayMs);
   }
@@ -374,6 +456,16 @@
     if (empPulse > 0) empPulse = Math.max(0, empPulse - dt * 1.3);
     if (forgePulse > 0) forgePulse = Math.max(0, forgePulse - dt * 2.4);
 
+    // Smoothly animate HP bar & red damage-trail bar toward impact-synchronized HP
+    const targetHp = getEffectiveMetrics().hp;
+    visualHp += (targetHp - visualHp) * Math.min(1, dt * 14);
+    if (Math.abs(targetHp - visualHp) < 0.25) visualHp = targetHp;
+    if (damageTrailHp > visualHp) {
+      damageTrailHp = Math.max(visualHp, damageTrailHp - dt * 28);
+    } else {
+      damageTrailHp = visualHp;
+    }
+
     for (const d of ambientDots) {
       d.x += d.vx * dt;
       if (d.x > 1.02) { d.x = -0.02; d.y = Math.random(); }
@@ -416,6 +508,7 @@
             addShockwave(u.x, u.y, "#f59e0b", 48);
             addFloater(u.x, u.y - 18, "🛡 SHA-256 BLOCKED", "#fde68a");
             Sound.avBlock();
+            resolveInFlight(u.pkt);
             units.splice(i, 1);
             continue;
           }
@@ -430,8 +523,9 @@
             damageFlash = u.pkt.unit_class === "boss" ? 0.95 : 0.7;
             burstParticles(nodes.server.x, nodes.server.y, "#f43f5e", 34, 195);
             addShockwave(nodes.server.x, nodes.server.y, "#f43f5e", 90);
-            addFloater(nodes.server.x - 20, nodes.server.y - 36, `-${u.pkt.damage_hp || 20} HP ZERO-DAY BREACH!`, "#ff6b81");
+            addFloater(nodes.server.x - 20, nodes.server.y - 36, `-${u.pkt.damage_hp || 20} HP BREACH!`, "#ff6b81");
             Sound.breach();
+            resolveInFlight(u.pkt);
             units.splice(i, 1);
             checkDefeatOverlay();
             continue;
@@ -445,6 +539,7 @@
               "#6ee7b7"
             );
             Sound.legitSafe();
+            resolveInFlight(u.pkt);
             units.splice(i, 1);
             continue;
           }
@@ -482,6 +577,7 @@
         if (t >= 1) {
           addTrappedOrb(u.color, u.pkt.unit_class === "boss");
           addShockwave(nodes.vault.x, nodes.vault.y, "#a855f7", 38);
+          resolveInFlight(u.pkt);
           units.splice(i, 1);
         }
       }
@@ -558,7 +654,7 @@
       ctx.translate((Math.random() - 0.5) * shakeAmt, (Math.random() - 0.5) * shakeAmt);
     }
 
-    const defcon = state.server?.stats?.defcon ?? 5;
+    const defcon = getEffectiveMetrics().defcon;
     const bg = ctx.createLinearGradient(0, 0, W, H);
     if (defcon <= 2) {
       bg.addColorStop(0, "#14060d");
@@ -882,7 +978,7 @@
 
   function drawDatacenterCore(node) {
     const { x, y, r } = node;
-    const hp = state.server?.stats?.server_hp ?? 100;
+    const hp = Math.round(visualHp);
     const hpColor = hp >= 70 ? "#10b981" : hp >= 35 ? "#f59e0b" : "#f43f5e";
     ctx.save();
     ctx.shadowColor = hpColor; ctx.shadowBlur = 18;
@@ -898,7 +994,11 @@
     }
     const bw = 78, bh = 9, bx = x - bw / 2, by = y - r - 20;
     ctx.fillStyle = "rgba(15, 23, 42, 0.95)"; ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = hpColor; ctx.fillRect(bx + 1, by + 1, Math.max(0, (bw - 2) * (hp / 100)), bh - 2);
+    if (damageTrailHp > visualHp + 0.5) {
+      ctx.fillStyle = "rgba(244, 63, 94, 0.72)";
+      ctx.fillRect(bx + 1, by + 1, Math.max(0, (bw - 2) * (damageTrailHp / 100)), bh - 2);
+    }
+    ctx.fillStyle = hpColor; ctx.fillRect(bx + 1, by + 1, Math.max(0, (bw - 2) * (visualHp / 100)), bh - 2);
     ctx.strokeStyle = "rgba(255, 255, 255, 0.35)"; ctx.lineWidth = 1; ctx.strokeRect(bx, by, bw, bh);
     ctx.fillStyle = "#f8fafc"; ctx.font = "800 10.5px Consolas, monospace"; ctx.textAlign = "center";
     ctx.fillText(`HP ${hp}%`, x, by - 5);
@@ -909,7 +1009,7 @@
 
   function drawQuarantineVault(node) {
     const { x, y, r } = node;
-    const qCount = state.server?.stats?.ai_intercepted || 0;
+    const qCount = getEffectiveMetrics().aiCaught;
     ctx.save();
     ctx.shadowColor = "#a855f7"; ctx.shadowBlur = 14;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -1184,29 +1284,46 @@
   }
 
   function checkDefeatOverlay() {
-    if (!state.hpZeroLogged && (state.server?.stats?.server_hp ?? 100) <= 0) {
+    if (!state.hpZeroLogged && getEffectiveMetrics().hp <= 0) {
       state.hpZeroLogged = true;
       stopAutoDuel();
-      const st = state.server?.stats || {};
+      const eff = getEffectiveMetrics();
       addSystemLog(
         "🚨 SERVIDOR COMPROMETIDO (HP 0%)",
-        `Os ataques derrubaram o núcleo (Breaches: ${st.breaches || 0}). Dica ao vivo: religue as Torres de IA [4], use [P] +25% HP e [R] Retreinar IA para virar o jogo!`,
+        `Os ataques derrubaram o núcleo (Breaches: ${eff.breaches}). Dica ao vivo: religue as Torres de IA [4], use [P] +25% HP e [R] Retreinar IA para virar o jogo!`,
         "red"
       );
     }
+  }
+
+  function syncEffectiveHud() {
+    const sv = state.server;
+    if (!sv) return;
+    const st = sv.stats || {};
+    const eff = getEffectiveMetrics();
+
+    const defEl = document.getElementById("hudDefcon");
+    defEl.className = `hud-pill defcon-${eff.defcon}`;
+    document.getElementById("valDefcon").textContent = String(eff.defcon);
+    document.getElementById("valScore").textContent = String(eff.score);
+    document.getElementById("valCombo").textContent = `x${st.combo || 0}`;
+    document.getElementById("valRank").textContent = st.rank || "S+";
+
+    document.getElementById("kpiAvBlocked").textContent = String(eff.avBlocked);
+    document.getElementById("kpiAiCaught").textContent = String(eff.aiCaught);
+    document.getElementById("kpiZeroDay").textContent = String(eff.zeroDay);
+    document.getElementById("kpiBreaches").textContent = String(eff.breaches);
+    document.getElementById("kpiFP").textContent = String(eff.fp);
+    document.getElementById("kpiLatency").textContent = `${(st.avg_latency_ms || 0).toFixed(1)} ms`;
+    document.getElementById("btnAbPatch").disabled = eff.hp >= 100;
   }
 
   function applyServerState(sv) {
     state.server = sv;
     const st = sv.stats || {};
 
-    // Top HUD
-    const defEl = document.getElementById("hudDefcon");
-    defEl.className = `hud-pill defcon-${st.defcon || 5}`;
-    document.getElementById("valDefcon").textContent = String(st.defcon || 5);
-    document.getElementById("valScore").textContent = String(st.score || 0);
-    document.getElementById("valCombo").textContent = `x${st.combo || 0}`;
-    document.getElementById("valRank").textContent = st.rank || "S+";
+    // Impact-synchronized HUD counters & HP
+    syncEffectiveHud();
     document.getElementById("valBlueVer").textContent = sv.blue_council?.metrics?.version || "v1.0";
     document.getElementById("valRedGen").textContent = `#${sv.red_brain?.generation || 1}`;
 
@@ -1219,14 +1336,6 @@
     // Dual-AI Neural Thought Ticker
     if (sv.red_brain?.last_thought) document.getElementById("redThoughtText").textContent = sv.red_brain.last_thought;
     if (sv.blue_council?.last_thought) document.getElementById("blueThoughtText").textContent = sv.blue_council.last_thought;
-
-    // KPIs
-    document.getElementById("kpiAvBlocked").textContent = String(st.av_blocked || 0);
-    document.getElementById("kpiAiCaught").textContent = String(st.ai_intercepted || 0);
-    document.getElementById("kpiZeroDay").textContent = String(st.zeroday_caught || 0);
-    document.getElementById("kpiBreaches").textContent = String(st.breaches || 0);
-    document.getElementById("kpiFP").textContent = String(st.false_positives || 0);
-    document.getElementById("kpiLatency").textContent = `${(st.avg_latency_ms || 0).toFixed(1)} ms`;
 
     // 4 Upgradeable Towers (100% livres para demonstração ao vivo)
     const towers = sv.towers || {};
@@ -1262,7 +1371,6 @@
     chEmp.textContent = `×${empC}`; chEmp.classList.toggle("hidden", empC <= 0);
     document.getElementById("btnAbHoneypot").disabled = false;
     document.getElementById("btnAbEmp").disabled = false;
-    document.getElementById("btnAbPatch").disabled = (st.server_hp ?? 100) >= 100;
 
     const allAiBtn = document.getElementById("btnToggleAllAI");
     allAiBtn.textContent = sv.ai_shield_enabled ? "🛡 [4] IA: ON" : "⚠ [4] IA: OFF";
@@ -1276,7 +1384,9 @@
     renderSigmaRules(sv.blue_council?.sigma_rules || []);
     renderFeed(sv.events || []);
 
-    if (sv.selected_packet) selectPacket(sv.selected_packet);
+    if (sv.selected_packet && !state.inFlight.has(sv.selected_packet.id)) {
+      selectPacket(sv.selected_packet);
+    }
   }
 
   function renderRedBrain(brain) {
@@ -1473,29 +1583,21 @@
   function renderFeed(events) {
     const feed = document.getElementById("eventFeed");
     const filter = state.logFilter || "all";
+    // Só revela o pacote no Log no instante exato em que ele colide/é interceptado/passa no mapa!
+    const visibleEvents = events.filter((pkt) => !state.inFlight.has(pkt.id));
 
-    const items = [];
-    if (filter === "all" || filter === "packets") {
-      events.forEach((pkt, idx) => items.push({ kind: "pkt", order: idx * 2 + 1, pkt }));
-    }
-    if (filter === "all" || filter === "system") {
-      state.systemNotes.forEach((n, idx) => items.push({ kind: "sys", order: events.length * 2 + idx + 100, note: n }));
-    }
-
-    // Ordena cronologicamente (mais recentes no topo, intercalando notas do sistema no topo quando geradas)
     const combined = [];
     if (filter === "system") {
       for (const n of [...state.systemNotes].reverse()) combined.push({ kind: "sys", note: n });
     } else if (filter === "packets") {
-      for (const pkt of [...events].reverse()) combined.push({ kind: "pkt", pkt });
+      for (const pkt of [...visibleEvents].reverse()) combined.push({ kind: "pkt", pkt });
     } else {
-      // Exibe notas recentes do sistema + todos os pacotes em ordem reversa de chegada
       const recentSys = [...state.systemNotes].reverse().slice(0, 8);
       for (const n of recentSys) combined.push({ kind: "sys", note: n });
-      for (const pkt of [...events].reverse()) combined.push({ kind: "pkt", pkt });
+      for (const pkt of [...visibleEvents].reverse()) combined.push({ kind: "pkt", pkt });
     }
 
-    document.getElementById("feedCounter").textContent = `${events.length} pacotes • ${state.systemNotes.length} notas`;
+    document.getElementById("feedCounter").textContent = `${visibleEvents.length} pacotes • ${state.systemNotes.length} notas`;
     if (!combined.length) {
       feed.innerHTML = `<div class="empty-note">Aguardando tráfego... Clique em <strong>LANÇAR ONDA 1</strong> e acompanhe aqui a explicação didática de cada evento!</div>`;
       return;
@@ -1570,7 +1672,10 @@
     if (state.busy) return;
     state.busy = true;
     try {
+      const prevHp = state.server?.stats?.server_hp ?? 100;
       const data = await apiPost("/api/campaign-wave", { wave: waveNum });
+      const pkts = data.packets || [];
+      registerInFlightBatch(pkts, prevHp, data.state?.stats?.server_hp ?? prevHp);
       const w = data.wave || {};
       addSystemLog(
         `🌊 ${w.title || `ONDA ${waveNum}/5`}`,
@@ -1578,21 +1683,22 @@
         waveNum === 5 ? "boss" : "cyan"
       );
       applyServerState(data.state);
-      (data.packets || []).forEach((p, idx) => enqueuePacketVisual(p, idx * 650));
+      pkts.forEach((p, idx) => enqueuePacketVisual(p, idx * 650));
       state.completedWaves.add(waveNum);
       updateWaveUI(waveNum < 5 ? waveNum + 1 : 5);
       if (waveNum === 5) {
-        setTimeout(() => {
+        trackTimer(() => {
           const st = state.server?.stats || {};
+          const eff = getEffectiveMetrics();
           const sigs = state.server?.blue_council?.sigma_rules?.length || 0;
-          if ((st.server_hp ?? 0) > 0) {
+          if (eff.hp > 0) {
             addSystemLog(
-              `🏆 CAMPANHA CONCLUÍDA — RANK ${st.rank || "S+"} (HP ${st.server_hp}%)`,
-              `Resumo para a banca: Score ${st.score || 0}, ${sigs} regras Sigma criadas automaticamente pelo Auto-SOAR e ${st.false_positives || 0} falsos positivos nas 5 ondas + BOSS APT-Ω!`,
+              `🏆 CAMPANHA CONCLUÍDA — RANK ${st.rank || "S+"} (HP ${eff.hp}%)`,
+              `Resumo para a banca: Score ${eff.score}, ${sigs} regras Sigma criadas automaticamente pelo Auto-SOAR e ${eff.fp} falsos positivos nas 5 ondas + BOSS APT-Ω!`,
               "green"
             );
           }
-        }, (data.packets?.length || 4) * 680 + 2600);
+        }, pkts.length * 680 + 3800);
       }
     } finally {
       state.busy = false;
@@ -1622,10 +1728,12 @@
     if (state.busy) return;
     state.busy = true;
     try {
+      const prevHp = state.server?.stats?.server_hp ?? 100;
       const data = await apiPost(endpoint, body);
+      const pkts = data.packets ? data.packets : (data.packet ? [data.packet] : []);
+      registerInFlightBatch(pkts, prevHp, data.state?.stats?.server_hp ?? prevHp);
       applyServerState(data.state);
-      if (data.packet) enqueuePacketVisual(data.packet, 0);
-      if (data.packets) data.packets.forEach((p, i) => enqueuePacketVisual(p, i * 500));
+      pkts.forEach((p, i) => enqueuePacketVisual(p, i * 500));
     } finally {
       state.busy = false;
     }
@@ -1737,6 +1845,10 @@
 
   async function resetArena() {
     stopAutoDuel();
+    clearPendingTimers();
+    state.inFlight.clear();
+    visualHp = 100;
+    damageTrailHp = 100;
     units.length = 0; beams.length = 0; particles.length = 0; shockwaves.length = 0; floaters.length = 0; trappedOrbs.length = 0;
     state.completedWaves.clear();
     state.hpZeroLogged = false;
@@ -1905,6 +2017,8 @@
     bindEvents();
     try {
       const sv = await apiGet("/api/state");
+      visualHp = sv.stats?.server_hp ?? 100;
+      damageTrailHp = visualHp;
       applyServerState(sv);
       updateWaveUI(1);
     } catch (err) {
